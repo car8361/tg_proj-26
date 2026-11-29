@@ -1,7 +1,7 @@
 import {useQueryMe} from "../queries/me/queries.ts";
 import NavigationPanel from "./AppNavigationPanel.tsx";
 
-function Settings() {
+export function Settings() {
 	const {data: meData} = useQueryMe();
 
 	return (

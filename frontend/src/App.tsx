@@ -5,14 +5,11 @@ import RedirectHome from "./routes/RedirectHome.tsx";
 import Login from "./routes/Login.tsx";
 import Register from "./routes/Register.tsx";
 import Home from "./routes/Home.tsx";
-import Dashboard from "./routes/Dashboard.tsx";
 import NotFound from "./routes/NotFound.tsx";
 import Footer from "./components/Footer.tsx";
-import Chats from "./components/ChatsProvider.tsx";
-import Friends from "./components/Friends.tsx";
 import {useQueryAuth} from "./queries/auth/queries.ts";
-import AppPanel from "./components/AppPanel.tsx";
-import Settings from "./components/Settings.tsx";
+import ChatMenuWrapper from "./components/ChatMenuWrapper.tsx";
+import {ChatsInjector, FriendsInjector, SettingsInjector} from "./components/RouteInjectors.tsx";
 
 function App() {
 	const { data } = useQueryAuth();
@@ -23,7 +20,7 @@ function App() {
 		<div>
 			<div className="flex flex-col min-h-dvh w-full">
 				{ showVerifyOverlay && <VerifyOverlay /> }
-				{!url.includes("app") && !url.includes("chats") && !url.includes("settings") && (
+				{!url.includes("friends") && !url.includes("chats") && !url.includes("settings") && (
 					<Header />
 				)}
 				<main className="flex flex-1 flex-col min-h-0 min-w-0 w-full">
@@ -32,9 +29,9 @@ function App() {
 						<Route path="login" element={<Login/>}/>
 						<Route path="register" element={<Register/>}/>
 						<Route path="home" element={<Home/>}/>
-						<Route path="friends" element={<Friends />}/>
-						<Route path="chats" element={<Chats />}/>
-						<Route path="settings" element={<Settings/>}/>
+						<Route path="friends" element={<ChatMenuWrapper><FriendsInjector/></ChatMenuWrapper>}/>
+						<Route path="chats" element={<ChatMenuWrapper><ChatsInjector/></ChatMenuWrapper>}/>
+						<Route path="settings" element={<ChatMenuWrapper><SettingsInjector/></ChatMenuWrapper>}/>
 						<Route path="*" element={<NotFound />}/>
 					</Routes>
 				</main>

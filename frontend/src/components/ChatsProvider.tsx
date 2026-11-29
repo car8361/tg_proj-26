@@ -30,67 +30,7 @@ import {
 } from "@floating-ui/react";
 import NavigationPanel from "./AppNavigationPanel.tsx";
 
-function ChatsProvider() {
-	console.log("render provider")
-	const navigate = useNavigate();
-	const [params, setParams] = useSearchParams();
-
-	const {data: chatsData, isLoading: chatsLoading} = useQueryChats();
-
-	const chatId = params.get("chatId");
-	const showMembers = params.get("showMembers");
-	const selectedChat = useMemo(() => {
-		return chatsData?.chats.find(c => String(c.id) === String(chatId)) ?? null;
-	}, [chatsData, chatId])
-
-	/*const inputRef = useRef<HTMLInputElement>(null);
-
-	useEffect(() => {
-		console.log("INPUT CURRENT: ", inputRef.current);
-		inputRef.current?.focus();
-	}, [])*/
-
-	type list = "menu" | "chat" | "members";
-	//const show = (v: list) => selectedChat ? v === "chat" ? "flex" : v === "members" ? "flex" : "hidden" : v === "menu" ? "flex" : "hidden";
-	const show = (v: list) => {
-		if (v === "members" && showMembers && selectedChat) {
-			return "flex";
-		}
-		if (v === "chat" && selectedChat && !showMembers) {
-			return "flex";
-		}
-		if (v === "menu" && !selectedChat) {
-			return "flex";
-		}
-		return "hidden"
-	}
-	console.log({ selectedChat, showMembers, chat: show("chat"), menu: show("menu") });
-	return (
-		<div className="flex min-h-dvh">
-			<aside className={`${show("menu")} md:flex! md:w-100 w-full`}>
-				<ChatsMenu chatsData={chatsData} chatsLoading={chatsLoading} />
-			</aside>
-			{selectedChat ? (
-				<>
-					<section className={`${show("chat")} md:flex! flex-1 min-w-0 flex-col lg:border-x`}>
-						<LoadingChat loading={chatsLoading} length={8}>
-							<Chat selectedChat={selectedChat} chatId={chatId!} />
-						</LoadingChat>
-					</section>
-					<aside className={`${show("members")} md:flex! w-full lg:flex lg:w-100`}>
-						<Members selectedChat={selectedChat} chatId={chatId}/>
-					</aside>
-				</>
-			) : (
-				 <>
-				 	<h2 className={`${show("chat")} md:flex! self-center mx-auto font-bold text-5xl`}>No chat selected</h2>
-				 </>
-				)}
-		</div>
-	)
-}
-
-function Members({selectedChat, chatId, className} : {selectedChat: { name: string }, chatId: string | null, className?: string}) {
+export function Members({selectedChat, chatId, className} : {selectedChat: { name: string }, chatId: string | null, className?: string}) {
 	const [searchValue, setSearchValue] = useState("");
 	const navigate = useNavigate();
 	const {data: membersData} = useQueryChatMembers(chatId);
@@ -127,7 +67,7 @@ function Members({selectedChat, chatId, className} : {selectedChat: { name: stri
 	)
 }
 
-function Chat({selectedChat, chatId, className} : {selectedChat: { name: string }, chatId: string, className?: string}) {
+export function Chat({selectedChat, chatId, className} : {selectedChat: { name: string }, chatId: string, className?: string}) {
 	console.log("render");
 	const navigate = useNavigate();
 	const {data: md, isLoading: messagesLoading} = useQueryChatMessages(chatId);
@@ -310,7 +250,7 @@ function Chat({selectedChat, chatId, className} : {selectedChat: { name: string 
 	)
 }
 
-function ChatsMenu({chatsData, chatsLoading} : {chatsData: GetChats | undefined, chatsLoading: boolean}) {
+export function ChatsMenu({chatsData, chatsLoading} : {chatsData: GetChats | undefined, chatsLoading: boolean}) {
 	const navigate = useNavigate();
 
 	const createChat = useMutationChat();
@@ -365,7 +305,7 @@ function ChatsMenu({chatsData, chatsLoading} : {chatsData: GetChats | undefined,
 	)
 }
 
-function LoadingChat({loading, length, children} : {loading: boolean, length: number, children?: React.ReactNode}) {
+export function LoadingChat({loading, length, children} : {loading: boolean, length: number, children?: React.ReactNode}) {
 	return loading ? (
 		Array.from({length: length}).map((_, i) => (
 			<div className="bg-gradient-to-r from-gray-200 via-digital-100 to-gray-200 h-[10vh] rounded-2xl [background-size:200%_100%] animate-shimmer">
@@ -428,142 +368,3 @@ function AddMemberDiv({chatId, userFriends, chatMembers, setOpen} : {chatId: str
 		</div>
 	)
 }
-
-export default ChatsProvider;
-
-/*
-const chatData = useQueryChat(chatId);
-	const chatMembers = useQueryChatMembers(chatId);
-	const chatMessages = useQueryChatMessages(chatId);
-	const sendMessageMut = useMutationSendMessage();
-	const userChatPrivelages = useQueryChatUserPrivilages(chatId);
-	const userFriends = useQueryFriends();
-	const updChatMut = useMutationUpdChat();
-	const delMessage = useMutationDeleteMessage();
-	const changeMessage = useMutationPatchMessage();
-	const chatPictureMut = useMutationChatPicture();
-	const pictureRef = useRef<HTMLInputElement>(null);
- */
-
-/*
-{(chatId !== undefined && chatData.data?.chat) && (
-					<div className="w-full bg-gray-100 grid grid-rows-[1fr_19fr]">
-						<div className="flex flex-row border border-white text-2xl items-center">
-							<img className={`ml-4 rounded-full h-[3vh] aspect-square ${chatData.data?.chat.type === ChatType.GROUP && " cursor-pointer hover:opacity-[0.8]"}`} src={chatData.data?.chat.picture}
-							     onClick={() =>  {
-									if (chatData.data?.chat.type === ChatType.GROUP) {
-										pictureRef.current?.click();
-									}
-								 }}
-							     alt="img" />
-							<input type="file" className="sr-only" ref={pictureRef}
-								   onChange={(e) => {
-									   if (e.currentTarget.files?.[0] === undefined) { return; }
-									   const form = new FormData();
-									   form.append("file", e.currentTarget.files[0])
-									   chatPictureMut.mutate({form, chatId});
-								   }}
-							/>
-							{(userChatPrivelages.data?.privilage === "OWNER" || userChatPrivelages.data?.privilage === "ADMIN") ? (
-								<input className="text-2xl outline-none hover:outline-none grid items-center p-2 rounded-bl-2xl transition-colors hover:text-gray-400"
-									   value={chatName !== null ? chatName : chatData.data?.chat.name } onChange={(e) => {setChatName(e.currentTarget.value)}}
-									   onBlur={() => {
-										   if (!chatName || !chatData.data?.chat || chatData.data?.chat.name === chatName) {
-											   return;
-										   }
-											updChatMut.mutate({chatId: chatData.data?.chat.id, name: chatName});
-									   }}
-								></input>
-							) : (
-								<div className="grid p-2">
-									{chatData.data?.chat.name ?? "Invalid chat"}
-								</div>
-							)}
-						</div>
-						<div className="bg-white grid grid-cols-[6fr_1fr] grid-rows-[19fr_1fr]">
-							<div className=" col-[2] bg-gray-100  row-span-full flex flex-col">
-								<div className={"flex flex-row justify-center p-2 items-center border-b"}>
-									<div className={"flex flex-row justify-center p-2 items-center mr-auto"}>
-										<UsersRound />
-										<h2 className={"text-2xl"}>Members</h2>
-									</div>
-									{chatData.data?.chat.type === ChatType.GROUP && (
-										<Plus width="40" height="40" className="cursor-pointer" onClick={() => (setMembersOpen(true))} />
-									)}
-								</div>
-								{membersOpen && (
-									<AddMemberDiv chatId={chatData.data?.chat.id} chatMembers={chatMembers.data} userFriends={userFriends.data} setOpen={setMembersOpen} />
-								)}
-								<div className={"bg-gray-100"}>
-									{chatMembers.data?.members && chatMembers.data?.members.map((m, i) => (
-										<div className="bg-gray-100 hover:bg-gray-200 h-[5vh]">
-											<div className="flex flex-row items-center gap-5">
-												<img className="ml-5 mt-5 rounded-full h-[3vh]" src={m.picture} />
-												<div className="flex flex-col my-auto">
-													<p>{m.display_name}</p>
-													<p>@{m.username}</p>
-												</div>
-											</div>
-										</div>
-									))}
-								</div>
-							</div>
-							<div className="col-[1] w-full overflow-y-scroll wrap-break-word text-2xl">
-								{(chatMessages.data && chatMessages.data?.messages.length > 0) ? (chatMessages.data?.messages.map((m, i) => (
-									<div className="hover:bg-gray-200 relative"
-										 onMouseEnter={() => setMsgHovering(i)}
-										 onMouseLeave={() => setMsgHovering(-1)}
-									>
-										<div className="ml-4 flex flex-row gap-4 items-center">
-											<img src={m.picture} alt="img" className="mt-4 border rounded-full h-[3vh]" />
-											<p className="text-2xl mt-auto">{m.display_name}</p>
-											<p className="text-xl mt-auto">{normalDate(m.created_at)}</p>
-										</div>
-										{editingId === i ? (
-											<input autoFocus className="ml-6 mt-4 outline-none w-[90%]" value={editingValue}
-												   onKeyDown={(e) => {
-													   if (e.key === "Enter") {
-														   changeMessage.mutate({messageId: m.id, chatId: m.chat_id, message: editingValue})
-													   }
-												   }}
-												   onChange={(e) => setEditingValue(e.currentTarget.value)}/>
-										) : (
-											<p className="ml-6 mt-4">{m.msg}</p>
-										)}
-										{(msgHovering === i && m.username === username) && (
-											<>
-												<Pencil className={"absolute right-15 top-5 cursor-pointer hover:text-gray-500"} width={30} height={30} onClick={() => {setEditingId(i); setEditingValue(m.msg)}}/>
-
-												<Trash className={"absolute right-5 top-5 cursor-pointer hover:text-gray-500"} width={30} height={30} onClick={() => delMessage.mutate({messageId: m.id, chatId: m.chat_id})} />
-											</>
-											)}
-									</div>
-								))) : (
-									<div>No messages found.</div>
-								)}
-							</div>
-							<div className="border flex flex-row items-center text-2xl">
-								<Plus className="transition-colors transition-duration-300 cursor-pointer hover:text-gray-400" width={40} height={40} />
-								<input className="flex-1 h-full focus:outline-none" placeholder="Hello, world!" onChange={(e) => setInputValue(e.currentTarget.value)} onKeyDown={(e) => {
-									if (e.key === "Enter") {
-										if (e.currentTarget.value.length === 0 || !chatId) {
-											console.log("RETURN MESS")
-											return;
-										}
-										sendMessageMut.mutate({chatId, message: e.currentTarget.value});
-									}
-								}}/>
-								<SendHorizontal className="transition-colors transition-duration-300 cursor-pointer hover:text-gray-400" width={40} height={40}
-								onClick={(e) => {
-									if (inputValue.length === 0 || !chatId) {
-										return;
-									}
-									sendMessageMut.mutate({chatId, message: inputValue});
-								}}
-									/>
-							</div>
-						</div>
-					</div>
-			)}
-		</div>
- */

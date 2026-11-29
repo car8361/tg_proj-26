@@ -1,9 +1,6 @@
 import {useNavigate, useSearchParams} from "react-router";
 import {useEffect, useRef} from "react";
 import {CircleUserRound, type LucideIcon, MessagesCircle, UsersRound} from "lucide-react";
-import SettingsRoute from "./Settings.tsx";
-import Friends from "./Friends.tsx";
-import Chats from "./ChatsProvider.tsx";
 
 export const routesData = [
 	{name: "settings", icon: CircleUserRound},

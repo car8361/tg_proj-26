@@ -7,11 +7,22 @@ import {
 	useQueryPending,
 } from "../queries/relations/queries.ts";
 import { useMutationChat } from "../queries/chats/queries.ts";
-import {useEffect, useState} from "react";
+import React, {useEffect, useState} from "react";
 import { ChatType } from "../queries/utils.ts";
 import Confirm from "./Confirm.tsx";
 
-import {SendHorizontal, X, MessageCirclePlus, Leaf, Clock, ClockFading, Search, Funnel, Check} from "lucide-react";
+import {
+	SendHorizontal,
+	X,
+	MessageCirclePlus,
+	Leaf,
+	Clock,
+	ClockFading,
+	Search,
+	Funnel,
+	Check,
+	ChevronLeft
+} from "lucide-react";
 import {
 	autoUpdate,
 	offset,
@@ -25,8 +36,10 @@ import {
 import type {GetPending} from "../types/types.ts";
 import type {UseQueryResult} from "@tanstack/react-query";
 import NavigationPanel from "./AppNavigationPanel.tsx";
+import {useNavigate} from "react-router";
 
 function Friends() {
+	const navigate = useNavigate();
 	const [sendField, setSendField] = useState("");
 	const [inviteRes, setInviteRes] = useState("");
 	const {data: friendsData, isLoading: friendsLoading} = useQueryFriends();
@@ -81,6 +94,11 @@ function Friends() {
 
 	return (
 			<div className="flex flex-col flex-1 min-w-0 w-full min-h-dvh">
+				<div className="flex md:hidden h-10 bg-gray-100">
+					<button className="cursor-pointer bg-white group transition-all duration-150 px-2 rounded-r-full lg:hidden" onClick={() => {navigate("/chats");}}>
+						<ChevronLeft className="size-10 group-hover:-translate-x-1" />
+					</button>
+				</div>
 				<div>
 					<h1 className={`font-bold text-3xl text-digital-600 text-center text-balance my-2 lg:text-5xl`}>Send a friend request!</h1>
 					<div className={`
@@ -206,7 +224,6 @@ function Friends() {
 						</div>
 					</div>
 				</div>
-				<NavigationPanel className="mt-auto" />
 			</div>
 	)
 }
