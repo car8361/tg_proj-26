@@ -24,6 +24,7 @@ import {
 } from "@floating-ui/react";
 import type {GetPending} from "../types/types.ts";
 import type {UseQueryResult} from "@tanstack/react-query";
+import NavigationPanel from "./AppNavigationPanel.tsx";
 
 function Friends() {
 	const [sendField, setSendField] = useState("");
@@ -79,7 +80,7 @@ function Friends() {
 	});
 
 	return (
-			<div className="flex flex-col flex-1 min-w-0 w-full">
+			<div className="flex flex-col flex-1 min-w-0 w-full min-h-dvh">
 				<div>
 					<h1 className={`font-bold text-3xl text-digital-600 text-center text-balance my-2 lg:text-5xl`}>Send a friend request!</h1>
 					<div className={`
@@ -205,6 +206,7 @@ function Friends() {
 						</div>
 					</div>
 				</div>
+				<NavigationPanel className="mt-auto" />
 			</div>
 	)
 }

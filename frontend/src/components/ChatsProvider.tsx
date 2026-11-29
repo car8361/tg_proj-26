@@ -28,6 +28,7 @@ import {
 	useInteractions,
 	useTransitionStatus
 } from "@floating-ui/react";
+import NavigationPanel from "./AppNavigationPanel.tsx";
 
 function ChatsProvider() {
 	console.log("render provider")
@@ -66,21 +67,25 @@ function ChatsProvider() {
 	console.log({ selectedChat, showMembers, chat: show("chat"), menu: show("menu") });
 	return (
 		<div className="flex min-h-dvh">
-			<aside className={`${show("menu")} w-full`}>
+			<aside className={`${show("menu")} md:flex! md:w-100 w-full`}>
 				<ChatsMenu chatsData={chatsData} chatsLoading={chatsLoading} />
 			</aside>
-			{selectedChat && (
-				<section className={`${show("chat")} flex-1 min-w-0 flex-col`}>
-					<LoadingChat loading={chatsLoading} length={8}>
-						<Chat selectedChat={selectedChat} chatId={chatId!} />
-					</LoadingChat>
-				</section>
-			)}
-			{selectedChat && (
-				<aside className={`${show("members")} w-full`}>
-					<Members selectedChat={selectedChat} chatId={chatId}/>
-				</aside>
-			)}
+			{selectedChat ? (
+				<>
+					<section className={`${show("chat")} md:flex! flex-1 min-w-0 flex-col lg:border-x`}>
+						<LoadingChat loading={chatsLoading} length={8}>
+							<Chat selectedChat={selectedChat} chatId={chatId!} />
+						</LoadingChat>
+					</section>
+					<aside className={`${show("members")} md:flex! w-full lg:flex lg:w-100`}>
+						<Members selectedChat={selectedChat} chatId={chatId}/>
+					</aside>
+				</>
+			) : (
+				 <>
+				 	<h2 className={`${show("chat")} md:flex! self-center mx-auto font-bold text-5xl`}>No chat selected</h2>
+				 </>
+				)}
 		</div>
 	)
 }
@@ -97,7 +102,7 @@ function Members({selectedChat, chatId, className} : {selectedChat: { name: stri
 	return (
 		<div className={`flex flex-col flex-1 ${className}`}>
 			<div className="flex h-10 flex-row justify-between h-12 border-y border-y-white sticky top-0 bg-gray-100">
-				<button className="cursor-pointer bg-white group transition-all duration-150 px-2 rounded-r-full" onClick={() => {navigate(`/app?navigation=chats&chatId=${chatId}`);}}>
+				<button className="cursor-pointer bg-white group transition-all duration-150 px-2 rounded-r-full lg:hidden" onClick={() => {navigate(`/chats?chatId=${chatId}`);}}>
 					<X className="size-10 group-hover:-translate-x-1" />
 				</button>
 				<input value={searchValue} onChange={(e) => setSearchValue(e.currentTarget.value)} className="outline-none px-2 text-center truncate" placeholder={"search members"}/>
@@ -184,11 +189,11 @@ function Chat({selectedChat, chatId, className} : {selectedChat: { name: string 
 	return (
 		<div className={`flex flex-1 flex-col font-bold relative ${className}`}>
 			<div className="flex h-10 flex-row h-12 border-y border-y-white  sticky top-0 bg-gray-100 z-50">
-				<button className="cursor-pointer bg-white group transition-all duration-150 px-2 rounded-r-full" onClick={() => {navigate("/app?navigation=chats");}}>
+				<button className="cursor-pointer bg-white group transition-all duration-150 px-2 rounded-r-full lg:hidden" onClick={() => {navigate("/chats");}}>
 					<ChevronLeft className="size-10 group-hover:-translate-x-1" />
 				</button>
 				<h1 className={"mx-auto min-w-0 truncate text-3xl my-auto"}>{selectedChat.name}</h1>
-				<button className="cursor-pointer bg-white transition-all duration-150 rounded-l-full px-2" onClick={() => {navigate("/app?navigation=chats&chatId=6&showMembers=true")}}>
+				<button className="cursor-pointer bg-white transition-all duration-150 rounded-l-full px-2 lg:hidden" onClick={() => {navigate("/chats?chatId=6&showMembers=true")}}>
 					<UsersRound className="size-10 my-auto mx-auto" />
 				</button>
 			</div>
@@ -218,7 +223,7 @@ function Chat({selectedChat, chatId, className} : {selectedChat: { name: string 
 					</button>
 				)}
 			</div>
-			<div className="flex gap-2 h-6dvh min-h-[50px] bg-white">
+			<div className="flex gap-2 h-6dvh min-h-[50px] bg-white border border-gray-700 m-5 rounded-xl">
 				<button className="my-auto ml-2"><Plus className="lg:size-10 size-8"/></button>
 				<input className="flex flex-1 min-w-0 outline-none"
 					   ref={inputRef}
@@ -341,7 +346,7 @@ function ChatsMenu({chatsData, chatsLoading} : {chatsData: GetChats | undefined,
 				<LoadingChat loading={chatsLoading} length={8}>
 					{chatsData?.chats.map((c, i) => (
 						<div className={`bg-gray-200 rounded-lg px-2 h-20 flex group cursor-pointer`}>
-							<div className="flex flex-row gap-2" onClick={() => { navigate("/app?navigation=chats&chatId=" + c.id)}}>
+							<div className="flex flex-row gap-2" onClick={() => { navigate("/chats?chatId=" + c.id)}}>
 								<img src={c.picture} className={`h-[90%] rounded-full aspect-square my-auto`} />
 								<p className={`self-center pl-2 text-2xl truncate text-white font-bold`}>{c.name}</p>
 							</div>
@@ -355,6 +360,7 @@ function ChatsMenu({chatsData, chatsLoading} : {chatsData: GetChats | undefined,
 					))}
 				</LoadingChat>
 			</div>
+			<NavigationPanel  />
 		</div>
 	)
 }

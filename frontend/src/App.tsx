@@ -12,6 +12,7 @@ import Chats from "./components/ChatsProvider.tsx";
 import Friends from "./components/Friends.tsx";
 import {useQueryAuth} from "./queries/auth/queries.ts";
 import AppPanel from "./components/AppPanel.tsx";
+import Settings from "./components/Settings.tsx";
 
 function App() {
 	const { data } = useQueryAuth();
@@ -22,7 +23,7 @@ function App() {
 		<div>
 			<div className="flex flex-col min-h-dvh w-full">
 				{ showVerifyOverlay && <VerifyOverlay /> }
-				{!url.includes("app") && (
+				{!url.includes("app") && !url.includes("chats") && !url.includes("settings") && (
 					<Header />
 				)}
 				<main className="flex flex-1 flex-col min-h-0 min-w-0 w-full">
@@ -31,7 +32,9 @@ function App() {
 						<Route path="login" element={<Login/>}/>
 						<Route path="register" element={<Register/>}/>
 						<Route path="home" element={<Home/>}/>
-						<Route path="app" element={<AppPanel/>}/>
+						<Route path="friends" element={<Friends />}/>
+						<Route path="chats" element={<Chats />}/>
+						<Route path="settings" element={<Settings/>}/>
 						<Route path="*" element={<NotFound />}/>
 					</Routes>
 				</main>

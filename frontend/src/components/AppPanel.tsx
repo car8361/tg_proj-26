@@ -11,8 +11,13 @@ import SettingsRoute from "./Settings.tsx";
 import {useMutationPicture, useQueryMe} from "../queries/me/queries.ts";
 import type { GetMe } from "../types/types.ts"
 
+export const routesData = [
+	{name: "settings", icon: CircleUserRound, content: SettingsRoute },
+	{name: "friends", icon: UsersRound, content: Friends },
+	{name: "chats", icon: MessagesCircle, content: Chats }
+]
+
 function AppPanel({children} : { children?: ReactNode }) {
-	const navigate = useNavigate();
 	const [searchParams, setSearchParams] = useSearchParams();
 	const lastScroll = useRef(0);
 	const stickyActive = useRef(false);
@@ -20,6 +25,7 @@ function AppPanel({children} : { children?: ReactNode }) {
 	const navigationParam = searchParams.get("navigation");
 	const chatId = searchParams.get("chatId");
 	console.log("NP:", navigationParam);
+	const [activePage, setActivePage] = useState(navigationParam ?? "friends");
 
 	useEffect(() => {
 		const onScroll = () => {
@@ -44,55 +50,12 @@ function AppPanel({children} : { children?: ReactNode }) {
 	const chatMut = useMutationChat();
 	const chats = useQueryChats();
 
-	const [activePage, setActivePage] = useState(navigationParam ?? "friends");
-
-	const routesData = [
-		{name: "settings", icon: CircleUserRound, content: <SettingsRoute /> },
-		{name: "friends", icon: UsersRound, content: <Friends /> },
-		{name: "chats", icon: MessagesCircle, content: <Chats /> }
-	]
-
 	return (
 		<div className="flex flex-1 min-h-0">
 			<div className="flex flex-1 flex-col-reverse bg-gray-100 w-full min-w-0 min-h-0">
-				{!chatId && (
-					<nav className={`
-					flex 
-					bg-digital-600
-					h-[6dvh]
-					min-h-[50px]
-					items-center
-					justify-center
-					gap-6
-					@container-size
-					sticky bottom-0
-					z-50
-					transition-all duration-200
-					transform-transform ${stickyActive ? "translate-y-0" : "translate-y-full"}
-				`}>
-						{routesData.map((v, i) => (
-							<button onClick={() => {setActivePage(routesData[i].name); navigate(`/app?navigation=${routesData[i].name}`)}}
-							>
-								<NavComp Icon={v.icon} name={routesData[i].name} activeName={activePage} />
-							</button>))}
-					</nav>
-				)}
-				{routesData.map((v, i) => routesData[i].name === activePage && (
-					v.content
-				))}
+				{routesData.map((v, i) => routesData[i].name === activePage && <v.content key={v.name} />)}
 			</div>
 		</div>
-	)
-}
-
-function NavComp(
-	{Icon, name, activeName}
-	:
-	{Icon: LucideIcon, name: string, activeName: string}
-) {
-	const cn = `lg:size-10 cursor-pointer transition-all hover:-translate-y-1 duration-150 shrink-0`;
-	return (
-		<Icon className={`${cn} ${activeName === name ? "text-white/80 -translate-y-1" : "text-white"}`} />
 	)
 }
 

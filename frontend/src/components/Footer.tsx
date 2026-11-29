@@ -1,3 +1,5 @@
+import {useSearchParams} from "react-router";
+
 const ftl: Record<string, string> = {
 	"Contact us": "/contact",
 	"Terms & Conditions": "/terms",
@@ -5,7 +7,10 @@ const ftl: Record<string, string> = {
 }
 
 function Footer() {
-	return (
+	const [searchParams, setSearchParams] = useSearchParams();
+	const isApp = !!searchParams.get("app");
+
+	return isApp && (
 		<footer className={`
 		flex flex-wrap flex-row py-2
 		bg-digital-600 w-full text-white font-bold
