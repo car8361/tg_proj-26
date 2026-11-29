@@ -1,13 +1,15 @@
 import {useLocation, useNavigate, useSearchParams} from "react-router";
 import {useMutationChat, useMutationDeleteChat, useQueryChats} from "../queries/chats/queries.ts";
-import React, {type ReactNode, useMemo, useRef, useState} from "react";
+import React, {type ReactNode, useEffect, useMemo, useRef, useState} from "react";
 import type {GetChats} from "../types/types.ts";
 import {Plus, X} from "lucide-react";
 import {ChatType} from "../queries/utils.ts";
 import Confirm from "./Confirm.tsx";
 import NavigationPanel from "./AppNavigationPanel.tsx";
+import {useQueryAuth} from "../queries/auth/queries.ts";
 
 function ChatsMenuInjector({children} : {children: ReactNode}) {
+	const navigate = useNavigate();
 	const { pathname } = useLocation();
 	const [params, setParams] = useSearchParams();
 
@@ -17,6 +19,15 @@ function ChatsMenuInjector({children} : {children: ReactNode}) {
 	const showMembers = params.get("showMembers");
 
 	type list = "menu" | "chat" | "members";
+
+	const {data: userData, isLoading: userDataLoading} = useQueryAuth();
+
+	useEffect(() => {
+		if (userDataLoading) {return;}
+		if (!userData || !userData.verified) {
+			navigate("/login")
+		}
+	}, [userDataLoading])
 
 	return (
 		<div className="flex min-h-dvh">
@@ -65,8 +76,10 @@ function ChatsMenu({chatsData, chatsLoading} : {chatsData: GetChats | undefined,
 			<div className="flex flex-1 flex-col gap-1 overflow-y-scroll w-[90%] mx-auto">
 				<LoadingChat loading={chatsLoading} length={8}>
 					{chatsData?.chats.map((c, i) => (
-						<div className={`bg-gray-200 rounded-lg px-2 h-20 flex group cursor-pointer hover:bg-gray-100 transition-all duration-75`}>
-							<div className="flex flex-row gap-2" onClick={() => { navigate("/chats?chatId=" + c.id)}}>
+						<div className={`bg-gray-200 rounded-lg px-2 h-20 flex group cursor-pointer hover:bg-gray-100 transition-all duration-75`}
+						     onClick={() => { navigate("/chats?chatId=" + c.id)}}
+						>
+							<div className="flex flex-row gap-2">
 								<img src={c.picture} className={`h-[90%] rounded-full aspect-square my-auto`} />
 								<p className={`self-center pl-2 text-2xl truncate text-white font-bold`}>{c.name}</p>
 							</div>

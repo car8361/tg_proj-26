@@ -9,7 +9,7 @@ import {
 	useQueryChatUserPrivilages
 } from "../queries/chats/queries.ts";
 
-import {Check, Plus, UsersRound, X, ChevronDown, ChevronLeft, SendHorizonal, FaceSlightlySmilingPlus, Search, FaceSlightlySmiling, Leaf, Soup, Activity, TrainHighSpeed, LampDesk, Asterisk, Flag, Motorbike} from "lucide-react";
+import {Check, Plus, UsersRound, X, ChevronDown, ChevronLeft, SendHorizonal, FaceSlightlySmilingPlus, Search, FaceSlightlySmiling, Leaf, Soup, Activity, TrainHighSpeed, LampDesk, Asterisk, Flag, Motorbike, Pencil} from "lucide-react";
 import { useEffect, useMemo, useRef, useState} from "react";
 import type {GetChatMembers, GetChatMessages, GetChats, GetFriends} from "../types/types.ts";
 import {ChatType} from "../queries/utils.ts";
@@ -29,11 +29,17 @@ import {
 	useTransitionStatus
 } from "@floating-ui/react";
 import NavigationPanel from "./AppNavigationPanel.tsx";
+import {useQueryAuth} from "../queries/auth/queries.ts";
 
 export function Members({selectedChat, chatId, className} : {selectedChat: { name: string }, chatId: string | null, className?: string}) {
 	const [searchValue, setSearchValue] = useState("");
 	const navigate = useNavigate();
-	const {data: membersData} = useQueryChatMembers(chatId);
+	const {data: membersData, isLoading: membersLoading} = useQueryChatMembers(chatId);
+	const [membersMap, setMembersMap] = useState(membersData?.members);
+
+	useEffect(() => {
+		setMembersMap(membersData?.members);
+	}, [membersLoading]);
 
 	useEffect(() => {
 		window.scrollTo(0, 0);
@@ -41,18 +47,31 @@ export function Members({selectedChat, chatId, className} : {selectedChat: { nam
 
 	return (
 		<div className={`flex flex-col flex-1 ${className}`}>
-			<div className="flex h-10 flex-row justify-between h-12 border-y border-y-white sticky top-0 bg-gray-100">
+			<div className="flex flex-row justify-between md:justify-center h-12 border-y border-y-white sticky top-0 bg-gray-100">
 				<button className="cursor-pointer bg-white group transition-all duration-150 px-2 rounded-r-full lg:hidden" onClick={() => {navigate(`/chats?chatId=${chatId}`);}}>
 					<X className="size-10 group-hover:-translate-x-1" />
 				</button>
-				<input value={searchValue} onChange={(e) => setSearchValue(e.currentTarget.value)} className="outline-none px-2 text-center truncate" placeholder={"search members"}/>
-				<button className="cursor-pointer bg-white group transition-all duration-150 px-2 rounded-l-full" onClick={() => {}}>
-					<Search className="size-10 group-hover:-translate-x-1" />
+				<input value={searchValue}
+					   onChange={(e) => setSearchValue(e.currentTarget.value)}
+					   onKeyDown={(e) => {
+						   if (e.key === "Enter") {
+							   setMembersMap(v => v?.filter(v => v.display_name.includes(searchValue) || v.username.includes(searchValue) ))
+						   }
+					   }}
+					   className="outline-none px-2 text-center truncate"
+					   placeholder={"search members"}
+				/>
+				<button className="cursor-pointer bg-white group transition-all duration-150 px-2 lg:bg-transparent rounded-l-full"
+						onClick={() => {
+							setMembersMap(v => v?.filter(v => v.display_name.includes(searchValue) || v.username.includes(searchValue) ))
+						}}
+				>
+					<Search className="size-10 group-hover:rotate-10 transition-all duration-150" />
 				</button>
 			</div>
 			<div className="flex flex-col my-2 gap-2 w-[90%] mx-auto">
-				{membersData?.members.map((m, i) => (
-					<div className="bg-white rounded-xl">
+				{membersMap?.map((m, i) => (
+					<div className="bg-white rounded-xl hover:bg-gray-200">
 						<div className="flex flex-row p-2">
 							<img src={m.picture} alt="pfp" className="rounded-full aspect-square h-15" />
 							<div className="mb-auto ml-2 overflow-hidden">
@@ -126,6 +145,14 @@ export function Chat({selectedChat, chatId, className} : {selectedChat: { name: 
 
 	const emojiDivRef = useRef<HTMLDivElement>(null);
 
+	const {data: userData} = useQueryAuth();
+
+	const deleteMessage = useMutationDeleteMessage();
+	const [confirmDeleteMessage, setConfirmDeleteMessage] = useState<boolean>(false);
+	const [editingMessageId, setEditingMessageId] = useState<string>("");
+	const [editingValue, setEditingValue] = useState<string>("");
+	const updateMessage = useMutationPatchMessage();
+
 	return (
 		<div className={`flex flex-1 flex-col font-bold relative ${className}`}>
 			<div className="flex h-10 flex-row h-12 border-y border-y-white  sticky top-0 bg-gray-100 z-50">
@@ -138,15 +165,61 @@ export function Chat({selectedChat, chatId, className} : {selectedChat: { name: 
 				</button>
 			</div>
 			<div className="flex flex-col flex-1 relative">
-				<div className="flex flex-col w-[90%] mx-auto group">
+				<div className="flex flex-col">
 					{messages && messages.length > 0 ?
 						messages.map((c, i) => (
-							<div className="flex flex-row gap-2 max-w-full overflow-hidden my-4 hover:group-bg-">
-								<img src={c.picture} className="rounded-full aspect-square h-10" />
-								<div className="flex flex-col gap-2">
-									<p className="mb-auto truncate">{c.display_name}</p>
-									<p className="break-all">{c.msg}</p>
+							<div className="flex flex-row w-full hover:bg-gray-100 group">
+								<div className="flex flex-row gap-2 w-[90%] mx-auto max-w-full overflow-hidden my-4">
+									<img src={c.picture} className="rounded-full aspect-square h-10" />
+									<div className="flex flex-col gap-2 lg:text-2xl">
+										<div className="flex flex-row flex-wrap">
+											<p className="mb-auto truncate">{c.display_name}</p>
+											<p className="mb-auto truncate font-normal lg:text-xl ml-1">{normalDate(c.created_at)}</p>
+										</div>
+										<p className="break-all">{c.msg}</p>
+										{editingMessageId === c.id && (
+											<div className="flex flex-col" onBlur={() => setEditingMessageId("")}>
+												<input className={`flex z-50 outline-none border hover:bg-white transition-all rounded-lg`} autoFocus value={editingValue} onChange={(e) => setEditingValue(e.currentTarget.value)}
+													onKeyDown={(e) => {if (e.key === "Enter") { setEditingMessageId(""), updateMessage.mutate({messageId: c.id, chatId: c.chat_id, message: editingValue})}}}
+												/>
+												<div className="flex flex-row">
+													<button className="bg-green-500 font-bold text-2xl p-1 rounded-lg text-white cursor-pointer transition-all hover:bg-green-300"
+														onClick={() => {updateMessage.mutate({messageId: c.id, chatId: c.chat_id, message: editingValue})}}
+													>Confirm</button>
+												</div>
+											</div>
+										)}
+									</div>
 								</div>
+								{c.username === userData?.username && (
+									<>
+										<button>
+											<Pencil className="hidden md:group-hover:flex size-10 group-hover:-translate-x-1 mr-5 cursor-pointer my-auto hover:rotate-10 transition-all duration-75"
+											        onClick={() => {
+														setEditingValue(c.msg);
+														setEditingMessageId(c.id);
+													}}
+											/>
+										</button>
+										<button>
+											<X className="hidden md:group-hover:flex size-10 group-hover:-translate-x-1 mr-5 cursor-pointer my-auto hover:rotate-10 transition-all duration-75"
+											   onClick={() => {
+												   setConfirmDeleteMessage(true)
+											   }}
+											/>
+										</button>
+										{confirmDeleteMessage && (
+											<Confirm
+												data={{
+													title: "Are you sure you want to delete this message? Th	is action cannot be undone.",
+													onAccept: () => {deleteMessage.mutate({chatId: c.chat_id, messageId: c.id})},
+													onReject: () => {},
+													setActive: setConfirmDeleteMessage,
+												}}
+											/>
+										)}
+									</>
+								)}
 							</div>
 						))
 						: (
@@ -177,11 +250,11 @@ export function Chat({selectedChat, chatId, className} : {selectedChat: { name: 
 						});
 					}
 				}} />
-				<button className="my-auto" onClick={() => {inputValue.length > 0 && sendMessage.mutate({message: inputValue, chatId: chatId})}}>
-					<SendHorizonal className="lg:size-10 size-8 cursor-pointer" />
+				<button className="my-auto cursor-pointer group" onClick={() => {inputValue.length > 0 && sendMessage.mutate({message: inputValue, chatId: chatId})}}>
+					<SendHorizonal className="lg:size-10 size-8 mr-2 group-hover:translate-x-2 group-hover:scale-110 transition-all duration-75" />
 				</button>
-				<button ref={refs.setReference} {...getReferenceProps()} className="my-auto mr-2 cursor-pointer" onClick={() => setEmojisActive(v => !v)}>
-					<FaceSlightlySmilingPlus className="lg:size-10 size-8"/>
+				<button ref={refs.setReference} {...getReferenceProps()} className="my-auto mr-2 cursor-pointer group" onClick={() => setEmojisActive(v => !v)}>
+					<FaceSlightlySmilingPlus className="lg:size-10 size-8 group-hover:animate-wiggly" />
 				</button>
 				{isMounted && (
 					<div ref={refs.setFloating} {...getFloatingProps()} style={floatingStyles} className="w-[75%] h-[50%] z-51">
@@ -246,61 +319,6 @@ export function Chat({selectedChat, chatId, className} : {selectedChat: { name: 
 					</div>
 				)}
 			</div>
-		</div>
-	)
-}
-
-export function ChatsMenu({chatsData, chatsLoading} : {chatsData: GetChats | undefined, chatsLoading: boolean}) {
-	const navigate = useNavigate();
-
-	const createChat = useMutationChat();
-	const deleteChat = useMutationDeleteChat();
-
-	const [confirmActive, setConfirmActive] = useState<boolean>(false);
-	const deleteChatId = useRef<string>("");
-	const confirmData = {
-		title: "Are you sure you want to delete this chat? This action cannot be undone.",
-		onAccept: () => deleteChat.mutate(deleteChatId.current),
-		onReject: () => {},
-		setActive: setConfirmActive
-	};
-
-	window.scrollTo(0, 0);
-
-	return (
-		<div className="flex flex-1 flex-col">
-			<div className={`
-					w-[90%]
-					mx-auto
-				`}>
-				<div className="flex flex-row my-4 bg-digital-50 rounded-lg justify-between">
-					<h2 className={`
-							font-bold text-center text-digital-600 text-4xl
-						`}>Chats</h2>
-					<button className="group">
-						<Plus className="size-10 text-digital-600 group-hover:rotate-10 transition-all duration-150 cursor-pointer" onClick={() => createChat.mutate({chatType: ChatType.GROUP})} />
-					</button>
-				</div>
-			</div>
-			<div className="flex flex-1 flex-col gap-1 overflow-y-scroll w-[90%] mx-auto">
-				<LoadingChat loading={chatsLoading} length={8}>
-					{chatsData?.chats.map((c, i) => (
-						<div className={`bg-gray-200 rounded-lg px-2 h-20 flex group cursor-pointer`}>
-							<div className="flex flex-row gap-2" onClick={() => { navigate("/chats?chatId=" + c.id)}}>
-								<img src={c.picture} className={`h-[90%] rounded-full aspect-square my-auto`} />
-								<p className={`self-center pl-2 text-2xl truncate text-white font-bold`}>{c.name}</p>
-							</div>
-							<button className="my-auto ml-auto mr-2 cursor-pointer" onClick={() => { deleteChatId.current = c.id; setConfirmActive(true);}}>
-								<X className={`size-10 text-transparent text-white`}/>
-							</button>
-							{confirmActive && (
-								<Confirm data={confirmData} />
-							)}
-						</div>
-					))}
-				</LoadingChat>
-			</div>
-			<NavigationPanel  />
 		</div>
 	)
 }

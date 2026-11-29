@@ -45,7 +45,7 @@ function Header() {
 					<Webhook className="lg:size-10" />
 				</a>
 				{data.userId && (
-					<a href="/app" className="p-2 transition-all duration-150 hover:text-digital-100 cursor-pointer hover:translate-x-2 shrink-0">
+					<a href="/chats" className="p-2 transition-all duration-150 hover:text-digital-100 cursor-pointer hover:translate-x-2 shrink-0">
 						<MessageSquareMore className="lg:size-10" />
 					</a>
 				)}

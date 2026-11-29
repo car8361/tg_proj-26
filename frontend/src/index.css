@@ -21,9 +21,7 @@
 
     --animate-jiggle-y: jiggleY 3s linear infinite;
 
-    @keyframes jiggleX {
-
-    }
+    --animate-wiggly: wiggleRot 1s ease infinite;
 }
 
 @keyframes jiggleY {
@@ -35,6 +33,11 @@
 @keyframes shimmer {
     from { background-position: 100% 0; }
     to { background-position: -100% 0; }
+}
+
+@keyframes wiggleRot {
+    0%, 100% { rotate: 10deg }
+    50% { rotate: -10deg }
 }
 
 @custom-variant hover (&:hover);
