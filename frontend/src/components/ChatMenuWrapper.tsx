@@ -58,8 +58,10 @@ function ChatsMenu({chatsData, chatsLoading} : {chatsData: GetChats | undefined,
 
 	window.scrollTo(0, 0);
 
+	console.log("CHATS WRAPPER RECVD: ", chatsData);
+
 	return (
-		<div className="flex flex-1 flex-col">
+		<div className="flex flex-1 max-w-full flex-col">
 			<div className={`
 					w-[90%]
 					mx-auto
@@ -79,12 +81,12 @@ function ChatsMenu({chatsData, chatsLoading} : {chatsData: GetChats | undefined,
 						<div className={`bg-gray-200 rounded-lg px-2 h-20 flex group cursor-pointer hover:bg-gray-100 transition-all duration-75`}
 						     onClick={() => { navigate("/chats?chatId=" + c.id)}}
 						>
-							<div className="flex flex-row gap-2">
+							<div className="flex flex-row gap-2 max-w-[80%]">
 								<img src={c.picture} className={`h-[90%] rounded-full aspect-square my-auto`} />
 								<p className={`self-center pl-2 text-2xl truncate text-white font-bold`}>{c.name}</p>
 							</div>
 							<button className="my-auto ml-auto mr-2 cursor-pointer group" onClick={() => { deleteChatId.current = c.id; setConfirmActive(true);}}>
-								<X className={`size-10 text-transparent text-white group-hover:rotate-10 transition-all duration-150 cursor-pointer`} />
+								<X className={`size-10 shrink-0 text-transparent text-white group-hover:rotate-10 transition-all duration-150 cursor-pointer`} />
 							</button>
 							{confirmActive && (
 								<Confirm data={confirmData} />

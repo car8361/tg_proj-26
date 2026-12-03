@@ -186,12 +186,13 @@ export class ChatsService {
 		}
 	}
 
+	//OPTIMALIZATION NEEDED
 	async getChats(userId: bigint) {
-		const res = await this.conn.chat_user.findMany({
+		const allChats = await this.conn.chat_user.findMany({
 			where: { user_id: userId },
 			select: { chat_user_chat_reference: { select: { name: true, id: true, type: true, dm_key: true, picture: true } } },
 		});
-		const directChats = res.filter(r => r.chat_user_chat_reference.type === "DIRECT");
+		const directChats = allChats.filter(r => r.chat_user_chat_reference.type === "DIRECT");
 		const otherUserIds = directChats.map(r => {
 			const spl = r.chat_user_chat_reference.dm_key!.split(":")
 			const ind = spl.findIndex(i => i === userId.toString()) === 0 ? 1 : 0;
@@ -206,13 +207,16 @@ export class ChatsService {
 			},
 			select: { display_username: true, chat_id: true, chat_user_user_reference: {select: {picture: true}}, chat_user_chat_reference: { select: { type: true }, } }
 		})
-		return {
-			chats: res.map((r) => ({
-				name: directUsers.map(u => ( u.chat_id === r.chat_user_chat_reference.id && u.chat_user_chat_reference.type === ChatEnum.DIRECT) ? u.display_username : r.chat_user_chat_reference.name),
-				id: r.chat_user_chat_reference.id.toString(),
-				picture: directUsers.map(u => ( u.chat_id ===  r.chat_user_chat_reference.id && u.chat_user_chat_reference.type === ChatEnum.DIRECT) ? u.chat_user_user_reference.picture : r.chat_user_chat_reference.picture),
-			})),
-		};
+
+		const res = {chats: allChats.map((a) => { //when directUser chatId === current ID and directUser type is DIRECT ...
+			const searchDirectResult = directUsers.find(u => ( u.chat_id === a.chat_user_chat_reference.id && a.chat_user_chat_reference.type === "DIRECT"))
+			const name = searchDirectResult?.display_username ?? a.chat_user_chat_reference.name;
+			const id = String(a.chat_user_chat_reference.id)
+			const picture = searchDirectResult?.chat_user_user_reference.picture ?? a.chat_user_chat_reference.picture;
+			return {name, id, picture}
+		})}
+
+		return res;
 	}
 
 	async getChat(userId: bigint, chatId: bigint) {

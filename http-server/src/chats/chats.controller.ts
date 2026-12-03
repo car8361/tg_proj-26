@@ -111,8 +111,7 @@ export class ChatsController {
   @Get("/")
   @HttpCode(200)
   async getChats(@SessionUserId() userId: bigint) {
-    const result = await this.chatsService.getChats(userId);
-    return {...result};
+    return await this.chatsService.getChats(userId);
   }
 
   @Get("/:chatId")

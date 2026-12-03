@@ -46,7 +46,7 @@ export const useMutationChat = () => {
 				queryClient.invalidateQueries({queryKey: ["chats"]});
 				const data = await res.json();
 				console.log("MUT CHAT DATA", data);
-				navigate(`/app?chatId=${data.id}`);
+				navigate(`/chats?chatId=${data.id}`);
 			}
 		}
 	})
