@@ -83,6 +83,8 @@ function Friends() {
 	]
 
 	const selectedInviteOption = invitesOptions[invitesSelected].query();
+	const acceptRequest = useMutationInvitesAccept();
+	const rejectRequest = useMutationInvitesDelete();
 
 	const [confirmActive, setConfirmActive] = useState(false);
 	const [confirmData, setConfirmData] = useState({
@@ -213,8 +215,12 @@ function Friends() {
 									selectedInviteOption.data.invites.map((v, i) => (
 										<li className="flex flex-row h-10 items-center odd:bg-digital-200 even:bg-digital-100 w-full">
 											<p className="flex-1 min-w-0 overflow-hidden truncate p-2 text-white">{v.username}</p>
-											<button><Check className="text-white" /></button>
-											<button><X className="text-white" /></button>
+											<button onClick={() => {
+												acceptRequest.mutate(v.invite_id);
+											}}><Check className="text-white" /></button>
+											<button onClick={() => {
+												rejectRequest.mutate(v.invite_id);
+											}}><X className="text-white" /></button>
 										</li>
 									))
 								) : (

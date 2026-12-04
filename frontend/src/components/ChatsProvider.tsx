@@ -9,8 +9,8 @@ import {
 	useQueryChatUserPrivilages
 } from "../queries/chats/queries.ts";
 
-import {Check, Plus, UsersRound, X, ChevronDown, ChevronLeft, SendHorizonal, FaceSlightlySmilingPlus, Search, FaceSlightlySmiling, Leaf, Soup, Activity, TrainHighSpeed, LampDesk, Asterisk, Flag, Motorbike, Pencil} from "lucide-react";
-import { useEffect, useMemo, useRef, useState} from "react";
+import {Check, Plus, UsersRound, X, ChevronDown, ChevronLeft, SendHorizonal, FaceSlightlySmilingPlus, Search, FaceSlightlySmiling, Leaf, Soup, Activity, TrainHighSpeed, LampDesk, Asterisk, Flag, Motorbike, Pencil, Trash} from "lucide-react";
+import {act, useEffect, useMemo, useRef, useState} from "react";
 import type {GetChatMembers, GetChatMessages, GetChats, GetFriends} from "../types/types.ts";
 import {ChatType} from "../queries/utils.ts";
 import {useNavigate, useParams, useSearchParams} from "react-router";
@@ -26,16 +26,19 @@ import {
 	useDismiss,
 	useFloating,
 	useInteractions,
-	useTransitionStatus
+	useTransitionStatus, useTransitionStyles
 } from "@floating-ui/react";
 import NavigationPanel from "./AppNavigationPanel.tsx";
 import {useQueryAuth} from "../queries/auth/queries.ts";
+import {useQueryFriends} from "../queries/relations/queries.ts";
 
 export function Members({selectedChat, chatId, className} : {selectedChat: { name: string }, chatId: string | null, className?: string}) {
 	const [searchValue, setSearchValue] = useState("");
 	const navigate = useNavigate();
 	const {data: membersData, isLoading: membersLoading} = useQueryChatMembers(chatId);
 	const [membersMap, setMembersMap] = useState(membersData?.members);
+
+	const [addMembers, setAddMembers] = useState(false);
 
 	useEffect(() => {
 		setMembersMap(membersData?.members);
@@ -46,43 +49,106 @@ export function Members({selectedChat, chatId, className} : {selectedChat: { nam
 	}, [])
 
 	return (
+		<>
 		<div className={`flex flex-col flex-1 ${className}`}>
-			<div className="flex flex-row justify-between md:justify-center h-12 border-y border-y-white sticky top-0 bg-gray-100">
+			<div className="flex flex-row max-w-dvw justify-between md:justify-center h-12 border-y border-y-white sticky top-0 bg-gray-100">
 				<button className="cursor-pointer bg-white group transition-all duration-150 px-2 rounded-r-full lg:hidden" onClick={() => {navigate(`/chats?chatId=${chatId}`);}}>
 					<X className="size-10 group-hover:-translate-x-1" />
 				</button>
-				<input value={searchValue}
-					   onChange={(e) => setSearchValue(e.currentTarget.value)}
-					   onKeyDown={(e) => {
-						   if (e.key === "Enter") {
-							   setMembersMap(v => v?.filter(v => v.display_name.includes(searchValue) || v.username.includes(searchValue) ))
-						   }
-					   }}
-					   className="outline-none px-2 text-center truncate"
-					   placeholder={"search members"}
-				/>
-				<button className="cursor-pointer bg-white group transition-all duration-150 px-2 lg:bg-transparent rounded-l-full"
-						onClick={() => {
-							setMembersMap(v => v?.filter(v => v.display_name.includes(searchValue) || v.username.includes(searchValue) ))
+				<div className="flex flex-1 min-w-0 justify-center">
+					<input value={searchValue}
+						   onChange={(e) => setSearchValue(e.currentTarget.value)}
+						   onKeyDown={(e) => {
+							   if (e.key === "Enter") {
+								   setMembersMap(v => v?.filter(v => v.display_name.includes(searchValue) || v.username.includes(searchValue) ))
+							   }
+						   }}
+						   className="outline-none px-2 truncate my-auto min-w-0"
+						   placeholder={"search members"}
+					/>
+					<button className="cursor-pointer group transition-all duration-150 px-2 md:bg-transparent rounded-l-full min-w-0"
+							onClick={() => {
+								setMembersMap(v => v?.filter(v => v.display_name.includes(searchValue) || v.username.includes(searchValue) ))
+							}}
+					>
+						<Search className="size-10 group-hover:rotate-10 transition-all duration-150" />
+					</button>
+				</div>
+				<button className="cursor-pointer bg-white group transition-all duration-150 md:bg-transparent rounded-l-full"
+				        onClick={() => {
+							setAddMembers(v => !v);
 						}}
 				>
-					<Search className="size-10 group-hover:rotate-10 transition-all duration-150" />
+					<Plus className="size-10 group-hover:rotate-10 transition-all duration-150" />
 				</button>
 			</div>
 			<div className="flex flex-col my-2 gap-2 w-[90%] mx-auto">
 				{membersMap?.map((m, i) => (
-					<div className="bg-white rounded-xl hover:bg-gray-200">
-						<div className="flex flex-row p-2">
-							<img src={m.picture} alt="pfp" className="rounded-full aspect-square h-15" />
-							<div className="mb-auto ml-2 overflow-hidden">
-								<h2 className="truncate">{m.display_name}</h2>
-								<p className="truncate text-gray-500">@{m.username}</p>
-							</div>
-						</div>
-					</div>
+					<ChatMember member={m} />
 					))}
 			</div>
 		</div>
+			{addMembers && (
+				<AddMemberDiv chatId={chatId} chatMembers={membersData} setOpen={setAddMembers} />
+			)}
+		</>
+	)
+}
+
+function ChatMember({member} : {member: {
+		id: string
+		username: string
+		picture: string
+		display_name: string
+	}}) {
+
+	const [active, setActive] = useState(false);
+	const {refs, floatingStyles, context} = useFloating({
+		open: active,
+		onOpenChange: setActive,
+		placement: "bottom-start",
+		middleware: [offset(8), flip(), shift({padding: 8})],
+		whileElementsMounted: autoUpdate
+	});
+
+	const click = useClick(context);
+	const dismiss = useDismiss(context);
+	const { getReferenceProps, getFloatingProps } = useInteractions([click, dismiss]);
+
+	const { isMounted, styles } = useTransitionStyles(context, {
+		duration: {open: 200, close: 150},
+		initial: {opacity: 0, transform: 'scale(0.95)'},
+	})
+
+	return (
+		<>
+			<div className="bg-white rounded-xl md:hover:bg-gray-200">
+				<div className="flex flex-row p-2">
+					<img src={member.picture} alt="pfp" className="rounded-full aspect-square h-15" />
+					<div className="mb-auto ml-2 overflow-hidden">
+						<h2 className="truncate">{member.display_name}</h2>
+						<p className="truncate text-gray-500">@{member.username}</p>
+					</div>
+					<button
+						ref={refs.setReference}
+						{...getReferenceProps()}
+						className="ml-auto w-fit h-fit cursor-pointer">
+						···
+					</button>
+				</div>
+			</div>
+			{isMounted && (
+				<div
+					ref={refs.setFloating}
+					style={floatingStyles}
+					{...getFloatingProps()}
+				>
+					<div
+						style={styles}
+						className="w-50 h-50 bg-gray-100">Hi</div>
+				</div>
+			)}
+		</>
 	)
 }
 
@@ -168,59 +234,7 @@ export function Chat({selectedChat, chatId, className} : {selectedChat: { name: 
 				<div className="flex flex-col">
 					{messages && messages.length > 0 ?
 						messages.map((c, i) => (
-							<div className="flex flex-row w-full hover:bg-gray-100 group">
-								<div className="flex flex-row gap-2 w-[90%] mx-auto max-w-full overflow-hidden my-4">
-									<img src={c.picture} className="rounded-full aspect-square h-10" />
-									<div className="flex flex-col gap-2 lg:text-2xl">
-										<div className="flex flex-row flex-wrap">
-											<p className="mb-auto truncate">{c.display_name}</p>
-											<p className="mb-auto truncate font-normal lg:text-xl ml-1">{normalDate(c.created_at)}</p>
-										</div>
-										<p className="break-all">{c.msg}</p>
-										{editingMessageId === c.id && (
-											<div className="flex flex-col" onBlur={() => setEditingMessageId("")}>
-												<input className={`flex z-50 outline-none border hover:bg-white transition-all rounded-lg`} autoFocus value={editingValue} onChange={(e) => setEditingValue(e.currentTarget.value)}
-													onKeyDown={(e) => {if (e.key === "Enter") { setEditingMessageId(""), updateMessage.mutate({messageId: c.id, chatId: c.chat_id, message: editingValue})}}}
-												/>
-												<div className="flex flex-row">
-													<button className="bg-green-500 font-bold text-2xl p-1 rounded-lg text-white cursor-pointer transition-all hover:bg-green-300"
-														onClick={() => {updateMessage.mutate({messageId: c.id, chatId: c.chat_id, message: editingValue})}}
-													>Confirm</button>
-												</div>
-											</div>
-										)}
-									</div>
-								</div>
-								{c.username === userData?.username && (
-									<>
-										<button>
-											<Pencil className="hidden md:group-hover:flex size-10 group-hover:-translate-x-1 mr-5 cursor-pointer my-auto hover:rotate-10 transition-all duration-75"
-											        onClick={() => {
-														setEditingValue(c.msg);
-														setEditingMessageId(c.id);
-													}}
-											/>
-										</button>
-										<button>
-											<X className="hidden md:group-hover:flex size-10 group-hover:-translate-x-1 mr-5 cursor-pointer my-auto hover:rotate-10 transition-all duration-75"
-											   onClick={() => {
-												   setConfirmDeleteMessage(true)
-											   }}
-											/>
-										</button>
-										{confirmDeleteMessage && (
-											<Confirm
-												data={{
-													title: "Are you sure you want to delete this message? Th	is action cannot be undone.",
-													onAccept: () => {deleteMessage.mutate({chatId: c.chat_id, messageId: c.id})},
-													onReject: () => {},
-													setActive: setConfirmDeleteMessage,
-												}}
-											/>
-										)}
-									</>
-								)}
-							</div>
+							<ChatMessage message={c} username={userData!.username} /> //possible crash point
 						))
 						: (
 							<h2 className="mx-auto my-auto text-4xl text-balance text-center">No chat messages!</h2>
@@ -323,6 +337,134 @@ export function Chat({selectedChat, chatId, className} : {selectedChat: { name: 
 	)
 }
 
+type Message = {
+	id: string
+	chat_id: string
+	username: string
+	msg: string
+	created_at: string
+	picture: string
+	display_name: string
+}
+
+function ChatMessage({message, username} : {message: Message, username: string}) {
+	const [isEditing, setEditing] = useState(false);
+	const [editingContent, setEditingContent] = useState(message.msg);
+
+	const updateMessage = useMutationPatchMessage();
+	const [confirmDeleteMessage, setConfirmDeleteMessage] = useState(false);
+	const deleteMessage = useMutationDeleteMessage();
+
+	const [actionsActive, setActionsActive] = useState(false);
+	const { refs, floatingStyles, context } = useFloating({
+		placement: "bottom-end",
+		open: actionsActive,
+		onOpenChange: setActionsActive,
+		middleware: [
+			offset(8),
+			flip(),
+			shift({padding: 8})
+		],
+		whileElementsMounted: autoUpdate
+	});
+	const click = useClick(context);
+	const dismiss = useDismiss(context);
+	const {getReferenceProps, getFloatingProps} = useInteractions([click, dismiss]);
+	const { styles, isMounted } = useTransitionStyles(context, {
+		duration: {open: 150, close: 50},
+		initial: {opacity: '0', scale: 'scale(0.95)'},
+		common: ({side}) => ({
+			transformOrigin: {top: 'bottom', bottom: 'top', left: 'right', right: 'left'}[side]
+		})
+	});
+
+	const UpdateMessage = () => updateMessage.mutate({messageId: message.id, chatId: message.chat_id, message: editingContent});
+
+	return (
+		<>
+			<div className="flex flex-row w-full hover:bg-gray-100 group">
+				<div className="flex flex-row gap-2 w-[90%] mx-auto max-w-full overflow-hidden my-4">
+					<img src={message.picture} className="rounded-full aspect-square h-10" />
+					<div className="flex flex-col gap-2 lg:text-2xl">
+						<div className="flex flex-row flex-wrap">
+							<p className="mb-auto truncate">{message.display_name}</p>
+							<p className="mb-auto truncate font-normal lg:text-xl ml-1">{normalDate(message.created_at)}</p>
+						</div>
+						<p className="break-all">{message.msg}</p>
+						{isEditing && (
+							<div className="flex flex-col" onBlur={(e) => {
+								if (!e.currentTarget.contains(e.relatedTarget)) setEditing(false);
+							}}>
+								<input className={`flex z-50 outline-none border hover:bg-white transition-all rounded-lg`} autoFocus value={editingContent} onChange={(e) => setEditingContent(e.currentTarget.value)}
+									   onKeyDown={(e) => {if (e.key === "Enter") { setEditing(false); UpdateMessage() }}}
+								/>
+								<p className="text-gray-500">click elsewhere to stop</p>
+								<div className="flex flex-row">
+									<button className="bg-black text-xl rounded-lg px-1 text-white cursor-pointer transition-all hover:bg-green-300"
+											onClick={() => { setEditing(false); UpdateMessage() }}
+									>Confirm</button>
+								</div>
+							</div>
+						)}
+					</div>
+					{message.username === username && (
+						<button ref={refs.setReference} {...getReferenceProps()} className="ml-auto mb-auto cursor-pointer">
+							···
+						</button>
+					)}
+				</div>
+			</div>
+			{isMounted && (
+				<div ref={refs.setFloating} style={floatingStyles} {...getFloatingProps()}>
+					<div style={styles} className="flex flex-col flex-1 bg-white border border-gray-400 rounded-xl *:rounded-xl *:p-1 *:cursor-pointer">
+						<button className={`w-full hover:bg-gray-100 transition-all duration-75`}
+							onClick={() => {setActionsActive(false); setConfirmDeleteMessage(true)}}
+						>
+							<div className="mr-auto flex flex-row p-2 gap-2">
+								<Trash className="" />
+								<p>Delete message</p>
+							</div>
+						</button>
+						<button className={`w-full hover:bg-gray-100 transition-all duration-75`}
+						        onClick={() => {setActionsActive(false); setEditing(true)}}
+						>
+							<div className="mr-auto flex flex-row p-2 gap-2">
+								<Pencil className="" />
+								<p>Edit message</p>
+							</div>
+						</button>
+					</div>
+				</div>
+			)}
+			{confirmDeleteMessage && (
+				<Confirm
+					data={{
+						title: "Are you sure you want to delete this message? This action cannot be undone",
+						onAccept: () => {deleteMessage.mutate({chatId: message.chat_id, messageId: message.id})},
+						onReject: () => {},
+						setActive: setConfirmDeleteMessage,
+					}}
+				/>
+			)}
+		</>
+	)
+}
+
+/*
+ <button>
+							<Pencil className="hidden md:group-hover:flex size-10 group-hover:-translate-x-1 mr-5 cursor-pointer my-auto hover:rotate-10 transition-all duration-75"
+									onClick={() => {setEditing(true);}}
+							/>
+						</button>
+						<button>
+							<X className="hidden md:group-hover:flex size-10 group-hover:-translate-x-1 mr-5 cursor-pointer my-auto hover:rotate-10 transition-all duration-75"
+							   onClick={() => {
+								   setConfirmDeleteMessage(true)
+							   }}
+							/>
+						</button>
+ */
+
 export function LoadingChat({loading, length, children} : {loading: boolean, length: number, children?: React.ReactNode}) {
 	return loading ? (
 		Array.from({length: length}).map((_, i) => (
@@ -338,51 +480,57 @@ function normalDate(date: string) {
 	return date.split('.')[0].replace(/-/g, ".").replace(/T/, " ");
 }
 
-function AddMemberDiv({chatId, userFriends, chatMembers, setOpen} : {chatId: string, userFriends: GetFriends | undefined, chatMembers: GetChatMembers | undefined, setOpen: React.Dispatch<React.SetStateAction<boolean>>}) {
+function AddMemberDiv({chatId, chatMembers, setOpen} : {chatId: string | null, chatMembers: GetChatMembers | undefined, setOpen: React.Dispatch<React.SetStateAction<boolean>>}) {
 	const [addToChatIds, setAddToChatIds] = useState<string[]>([]);
 	const addToChat = useMutationAddMembers();
+	const {data: userFriends} = useQueryFriends();
 
-	return (
-		<div className="fixed left-[50%] top-[50%] translate-[-50%] flex flex-col border border-black rounded-md bg-white w-[20dvw] h-[40dvh] overflow-hidden">
-			<X width="40" height="40" className="absolute top-0 right-0 cursor-pointer" onClick={() => {setOpen(false)}}/>
-			<p className="p-6 text-2xl border-b w-[80%] text-center mx-auto">Add a friend to your chat!</p>
-			<div className="w-[60%] flex-1 overflow-y-scroll mx-auto text-left pt-5">
-				{userFriends && userFriends.friends.map(f => {
-					if (chatMembers && chatMembers.members.find(m => m.username === f.other_username)) {
-						return (<div className="">{f.other_username}<Check className="ml-auto text-black" /></div>)
-					}
-					if (addToChatIds.find(i => i === f.other_id)) {
-						return (
-							<div className="flex flex-row w-full">
-								<p>{f.other_username}</p>
-								<X className="ml-auto cursor-pointer text-black transition-colors hover:text-gray-500"
-								   onClick={() => {
-									   setAddToChatIds(old => old.splice(old.indexOf(f.other_id), 1))
-								   }}
-								/>
-							</div>
-						)
-					}
-					return <div className="flex flex-row w-full">
-						<p>{f.other_username}</p>
-						<Plus className="ml-auto cursor-pointer text-black transition-colors hover:text-gray-500"
-						      onClick={() => {
-								  setAddToChatIds(old => [...old, f.other_id])
-							  }}
-						/>
-					</div>
-				})}
+	return  chatId ? (
+		<div className="absolute left-0 bottom-0 bg-black/70 w-[100vw] h-[100vh] z-100">
+			<div className="shadow-lg fixed left-[50%] top-[50%] translate-[-50%] flex flex-col border border-black rounded-xl bg-white w-[80%] max-w-[600px] aspect-2/3 overflow-hidden" onBlur={() => setOpen(false)}>
+				<X width="40" height="40" className="absolute top-0 right-0 cursor-pointer" onClick={() => {setOpen(false)}}/>
+				<p className="text-2xl border-b w-[80%] text-center mx-auto p-2">Add members</p>
+				<div className="w-[80%] flex-1 overflow-y-scroll mx-auto text-left pt-5">
+					{userFriends && userFriends.friends.map(f => {
+						if (chatMembers && chatMembers.members.find(m => m.username === f.other_username)) {
+							return (<div className="flex flex-row w-full">{f.other_username}<Check className="ml-auto text-black" /></div>)
+						}
+						if (addToChatIds.find(i => i === f.other_id)) {
+							return (
+								<div className="flex flex-row w-full">
+									<p>{f.other_username}</p>
+									<X className="ml-auto cursor-pointer text-black transition-colors hover:text-gray-500"
+									   onClick={() => {
+										   setAddToChatIds(old => old.splice(old.indexOf(f.other_id), 1))
+									   }}
+									/>
+								</div>
+							)
+						}
+						return <div className="flex flex-row w-full items">
+							<p className="">{f.other_username}</p>
+							<Plus className="ml-auto cursor-pointer text-black transition-colors hover:text-gray-500"
+								  onClick={() => {
+									  setAddToChatIds(old => [...old, f.other_id])
+								  }}
+							/>
+						</div>
+					})}
+				</div>
+				<button className={`mt-auto ${addToChatIds.length > 0 ? "bg-black cursor-pointer" : "bg-gray-300"} w-[98%] rounded-lg text-2xl mx-auto mb-1 transition-colors hover:bg-blue-400`}
+					onClick={() => {
+						if (addToChatIds.length === 0) {
+							return;
+						}
+						addToChat.mutate({chatId, targetIds: addToChatIds});
+					}}
+				>
+					<p className="m-auto">Confirm</p>
+				</button>
 			</div>
-			<button className={`mt-auto ${addToChatIds.length > 0 ? "bg-blue-500 cursor-pointer" : "bg-blue-400"} w-[98%] rounded-md text-2xl mx-auto mb-1 transition-colors hover:bg-blue-400`}
-				onClick={() => {
-					if (addToChatIds.length === 0) {
-						return;
-					}
-					addToChat.mutate({chatId, targetIds: addToChatIds});
-				}}
-			>
-				<p className="m-auto">Confirm</p>
-			</button>
 		</div>
+	) : (
+		<>
+		</>
 	)
 }
