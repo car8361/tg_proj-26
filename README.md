@@ -16,7 +16,13 @@
 - **chats** - chats, messages, adding people to chats..
 - **auth** - login, register..
 
-**LATEST Terra W5**
+**LATEST Terra W6**
+- worked on the UI part (Not finished - will be done next week)
+- learned new tailwind CSS attributes
+- UI is now phone first! (Changed it to work on PC aswell)
+- pretty nice UX (Personally before I would NOT use the site, now hones
+
+LATEST Terra W5
 - Worked on the UI part (Not finished - will be done next week)
 - Learned new tailwind CSS attributes
 - UI is now phone first! (Changed it to work on PC aswell)
