@@ -67,3 +67,17 @@ export const useMutationPicture = () => useMutation({
 		location.reload();
 	}
 })
+
+export const useMutationDisplayName = () => useMutation({
+	mutationFn: async ({display_name, description} : {display_name: string, description: string}) => {
+		const res = await fetch("/api/me/", {
+			method: "PATCH",
+			credentials: "include",
+			headers: {"Content-Type": "application/json"},
+			body: JSON.stringify({display_name, description}),
+		})
+		if (!res.ok) {
+			throw new Error(statusWithMessage[res.status] ?? "Failed to fetch data");
+		}
+	},
+})
