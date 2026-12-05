@@ -10,6 +10,7 @@ import Footer from "./components/Footer.tsx";
 import {useQueryAuth} from "./queries/auth/queries.ts";
 import ChatMenuWrapper from "./components/ChatMenuWrapper.tsx";
 import {ChatsInjector, FriendsInjector, SettingsInjector} from "./components/RouteInjectors.tsx";
+import SocketProvider from "./SocketProvider.tsx";
 
 function App() {
 	const { data } = useQueryAuth();
@@ -18,25 +19,27 @@ function App() {
 	const showVerifyOverlay = data && data?.userId && data.verified === "false";
 	return (
 		<div>
-			<div className="flex flex-col min-h-dvh w-full">
-				{ showVerifyOverlay && <VerifyOverlay /> }
-				{!url.includes("friends") && !url.includes("chats") && !url.includes("settings") && (
-					<Header />
-				)}
-				<main className="flex flex-1 flex-col min-h-0 min-w-0 w-full">
-					<Routes>
-						<Route path="" element={<RedirectHome/>}/>
-						<Route path="login" element={<Login/>}/>
-						<Route path="register" element={<Register/>}/>
-						<Route path="home" element={<Home/>}/>
-						<Route path="friends" element={<ChatMenuWrapper><FriendsInjector/></ChatMenuWrapper>}/>
-						<Route path="chats" element={<ChatMenuWrapper><ChatsInjector/></ChatMenuWrapper>}/>
-						<Route path="settings" element={<ChatMenuWrapper><SettingsInjector/></ChatMenuWrapper>}/>
-						<Route path="*" element={<NotFound />}/>
-					</Routes>
-				</main>
-			</div>
+			<SocketProvider>
+				<div className="flex flex-col min-h-dvh w-full">
+					{ showVerifyOverlay && <VerifyOverlay /> }
+					{!url.includes("friends") && !url.includes("chats") && !url.includes("settings") && (
+						<Header />
+					)}
+					<main className="flex flex-1 flex-col min-h-0 min-w-0 w-full">
+						<Routes>
+							<Route path="" element={<RedirectHome/>}/>
+							<Route path="login" element={<Login/>}/>
+							<Route path="register" element={<Register/>}/>
+							<Route path="home" element={<Home/>}/>
+							<Route path="friends" element={<ChatMenuWrapper><FriendsInjector/></ChatMenuWrapper>}/>
+							<Route path="chats" element={<ChatMenuWrapper><ChatsInjector/></ChatMenuWrapper>}/>
+							<Route path="settings" element={<ChatMenuWrapper><SettingsInjector/></ChatMenuWrapper>}/>
+							<Route path="*" element={<NotFound />}/>
+						</Routes>
+					</main>
+				</div>
 				<Footer />
+			</SocketProvider>
 		</div>
 	);
 }

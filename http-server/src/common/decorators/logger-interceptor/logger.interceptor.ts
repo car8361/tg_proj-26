@@ -16,6 +16,9 @@ export class GlobalInterceptor implements NestInterceptor {
 
 	intercept(context:ExecutionContext, next:CallHandler<{data: unknown}>) {
 		try {
+			if (context.getType() !== "http") {
+				return next.handle();
+			}
 			const req: Request = context.switchToHttp().getRequest();
 			const requestId = randomUUID();
 			const secret = ["password", "email"];

@@ -1,7 +1,7 @@
 import "dotenv/config";
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module.js';
-import session from "express-session";
+import sessionware from "./middleware/session.js";
 import { ConsoleLogger, ValidationPipe } from "@nestjs/common";
 import { json } from "express";
 import { SwaggerModule, DocumentBuilder } from "@nestjs/swagger";
@@ -31,18 +31,12 @@ async function bootstrap() {
     origin: process.env.FRONTEND_PORT ?? "http://localhost:80",
     credentials: true
   })
-  app.use(session({
-    name: process.env.SESSION_NAME! ,
-    secret: process.env.SESSION_SECRET!,
-    resave: false,
-    saveUninitialized: false,
-    cookie: { httpOnly: true, sameSite: 'lax', secure: false, maxAge: 86400000}
-  }));
-  app.useGlobalPipes(new ValidationPipe({
-    whitelist: true,
-    transform: true
-  }))
-  app.useGlobalInterceptors(new GlobalInterceptor());
+  app.use(sessionware);
+    app.useGlobalPipes(new ValidationPipe({
+      whitelist: true,
+      transform: true
+    }))
+    app.useGlobalInterceptors(new GlobalInterceptor());
   await app.listen(process.env.PORT ?? 3000, () => {
     console.log("Listening on port: ", process.env.PORT ?? 3000);
   });

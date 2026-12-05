@@ -61,7 +61,7 @@ function ChatsMenu({chatsData, chatsLoading} : {chatsData: GetChats | undefined,
 	console.log("CHATS WRAPPER RECVD: ", chatsData);
 
 	return (
-		<div className="flex flex-1 max-w-full flex-col">
+		<div className="flex flex-1 md:w-[20vw] flex-col">
 			<div className={`
 					w-[90%]
 					mx-auto

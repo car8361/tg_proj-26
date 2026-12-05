@@ -63,7 +63,7 @@ export function Members({selectedChat, chatId, className} : {selectedChat: { nam
 								   setMembersMap(v => v?.filter(v => v.display_name.includes(searchValue) || v.username.includes(searchValue) ))
 							   }
 						   }}
-						   className="outline-none px-2 truncate my-auto min-w-0"
+						   className="outline-none px-2 truncate my-auto min-w-0 w-full"
 						   placeholder={"search members"}
 					/>
 					<button className="cursor-pointer group transition-all duration-150 px-2 md:bg-transparent rounded-l-full min-w-0"
@@ -488,18 +488,18 @@ function AddMemberDiv({chatId, chatMembers, setOpen} : {chatId: string | null, c
 	return  chatId ? (
 		<div className="absolute left-0 bottom-0 bg-black/70 w-[100vw] h-[100vh] z-100">
 			<div className="shadow-lg fixed left-[50%] top-[50%] translate-[-50%] flex flex-col border border-black rounded-xl bg-white w-[80%] max-w-[600px] aspect-2/3 overflow-hidden" onBlur={() => setOpen(false)}>
-				<X width="40" height="40" className="absolute top-0 right-0 cursor-pointer" onClick={() => {setOpen(false)}}/>
-				<p className="text-2xl border-b w-[80%] text-center mx-auto p-2">Add members</p>
-				<div className="w-[80%] flex-1 overflow-y-scroll mx-auto text-left pt-5">
+				<X width="40" height="40" className="absolute top-2 right-2 cursor-pointer transition-all duration-150 hover:rotate-10" onClick={() => {setOpen(false)}}/>
+				<p className="text-2xl border-b w-[80%] text-center mx-auto p-2 lg:text-4xl lg:p-6	">Add members</p>
+				<div className="w-[80%] flex-1 overflow-y-scroll mx-auto text-left pt-5 overflow-x-hidden lg:*:text-3xl">
 					{userFriends && userFriends.friends.map(f => {
 						if (chatMembers && chatMembers.members.find(m => m.username === f.other_username)) {
-							return (<div className="flex flex-row w-full">{f.other_username}<Check className="ml-auto text-black" /></div>)
+							return (<div className="flex flex-row w-full">{f.other_username}<Check className="ml-auto text-black lg:size-10 hover:rotate-10 transition-all duration-150" /></div>)
 						}
 						if (addToChatIds.find(i => i === f.other_id)) {
 							return (
 								<div className="flex flex-row w-full">
-									<p>{f.other_username}</p>
-									<X className="ml-auto cursor-pointer text-black transition-colors hover:text-gray-500"
+									{f.other_username}
+									<X className="ml-auto cursor-pointer text-black hover:text-gray-500 lg:size-10 hover:rotate-10 transition-all duration-150"
 									   onClick={() => {
 										   setAddToChatIds(old => old.splice(old.indexOf(f.other_id), 1))
 									   }}
@@ -507,9 +507,9 @@ function AddMemberDiv({chatId, chatMembers, setOpen} : {chatId: string | null, c
 								</div>
 							)
 						}
-						return <div className="flex flex-row w-full items">
-							<p className="">{f.other_username}</p>
-							<Plus className="ml-auto cursor-pointer text-black transition-colors hover:text-gray-500"
+						return <div className="flex flex-row w-full h-auto items">
+							{f.other_username}
+							<Plus className="ml-auto cursor-pointer text-black hover:text-gray-500 lg:size-10 hover:rotate-10 transition-all duration-150"
 								  onClick={() => {
 									  setAddToChatIds(old => [...old, f.other_id])
 								  }}
@@ -517,7 +517,7 @@ function AddMemberDiv({chatId, chatMembers, setOpen} : {chatId: string | null, c
 						</div>
 					})}
 				</div>
-				<button className={`mt-auto ${addToChatIds.length > 0 ? "bg-black cursor-pointer" : "bg-gray-300"} w-[98%] rounded-lg text-2xl mx-auto mb-1 transition-colors hover:bg-blue-400`}
+				<button className={`mt-auto ${addToChatIds.length > 0 ? "bg-black cursor-pointer text-white" : "bg-gray-300"} w-[98%] rounded-lg text-2xl mx-auto mb-1 transition-colors`}
 					onClick={() => {
 						if (addToChatIds.length === 0) {
 							return;
@@ -525,7 +525,7 @@ function AddMemberDiv({chatId, chatMembers, setOpen} : {chatId: string | null, c
 						addToChat.mutate({chatId, targetIds: addToChatIds});
 					}}
 				>
-					<p className="m-auto">Confirm</p>
+					<p className="m-auto lg:text-4xl">Confirm</p>
 				</button>
 			</div>
 		</div>

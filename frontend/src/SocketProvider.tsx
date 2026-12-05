@@ -3,39 +3,67 @@ import {useQueryAuth} from "./queries/auth/queries.ts";
 import {type ReactNode, useEffect} from "react";
 import {queryClient} from "./queryClient.ts";
 
-const socket = io({
+const socket = io("localhost:3000", {
 	autoConnect: false,
 	withCredentials: true,
 });
 
+const wsEndpoints = [
+	{"url": "chats:messages:sent", "func": (data: {chatId: string, senderName: string, userId: string, message: string}) => {queryClient.invalidateQueries({queryKey: ["chat_messages", data.chatId]})}},
+	{"url": "chats:messages:delete", "func": (data: { messageId: string }) => {} },
+	{"url": "chats:messages:update", "func": (data: {userId: string, username: string, newMessage: string}) => {} },
+	{"url": "chats:update", "func": (data: { chatId: string, name: string }) => {} },
+	{"url": "chats:delete", "func": (data: { chatId: string}) => {} },
+	{"url": "chats:members:add", "func": (data: { chatId: string }) => { queryClient.invalidateQueries({queryKey: ["chat_members", data.chatId]})} },
+	{"url": "chats:members:update", "func": (data: { chatId: string }) => {} },
+	{"url": "chats:members:delete", "func": (data: { chatId: string }) => {} },
+	{"url": "relations:invites:ingoing", "func": (data: { username: string, userId: string }) => {queryClient.invalidateQueries({queryKey: ["invites_pending"]})} },
+	{"url": "relations:invites:delete", "func": () => {queryClient.invalidateQueries({queryKey: ["invites_pending"]}); queryClient.invalidateQueries({queryKey: ["invites_outgoing"]})} },
+	{"url": "relations:invites:accepted", "func": () => {queryClient.invalidateQueries({queryKey: ["invites_pending"]}); queryClient.invalidateQueries({queryKey: ["invites_outgoing"]}); queryClient.invalidateQueries({queryKey: ["friends"]})} },
+	{"url": "relations:friends:delete", "func": () => {} },
+	{"url": "relations:blocks:block", "func": () => {} },
+	{"url": "relations:blocks:unblock", "func": () => {} },
+	{"url": "relations:blocks:unblock", "func": () => {} },
+]
+
 function SocketProvider({children}: {children: ReactNode}) {
-	const auth = useQueryAuth();
-	const verified = auth.data ? auth.data.verified === "true" ? "true" : "false" : "false";
+	const {data: authData, isLoading: authLoading} = useQueryAuth();
+	console.log("SocketProvider render", { authLoading, authData });
 
 	useEffect(() => {
-		if (!verified) { return; }
-		socket.on("connection", (socket: Socket) => {
-			socket.emit("room:join")
-			socket.on("chats:messages:sent", (data: {chatId: string, senderName: string, userId: string, message: string}) => {queryClient.invalidateQueries({queryKey: ["chat_messages", data.chatId]})})
-			socket.on("chats:messages:delete", (data: { messageId: string }) => {})
-			socket.on("chats:messages:update", (data: {userId: string, username: string, newMessage: string}) => {})
-			socket.on("chats:update", (data: { chatId: string, name: string }) => {})
-			socket.on("chats:delete", (data: { chatId: string}) => {})
-			socket.on("chats:members:add", (data: { chatId: string }) => { queryClient.invalidateQueries({queryKey: ["chat_members", data.chatId]})})
-			socket.on("chats:members:update", (data: { chatId: string }) => {})
-			socket.on("chats:members:delete", (data: { chatId: string }) => {})
-			socket.on("relations:invites:ingoing", (data: { username: string, userId: string }) => {queryClient.invalidateQueries({queryKey: ["invites_pending"]})})
-			socket.on("relations:invites:delete", () => {queryClient.invalidateQueries({queryKey: ["invites_pending"]}); queryClient.invalidateQueries({queryKey: ["invites_outgoing"]})})
-			socket.on("relations:invites:accepted", () => {queryClient.invalidateQueries({queryKey: ["invites_pending"]}); queryClient.invalidateQueries({queryKey: ["invites_outgoing"]}); queryClient.invalidateQueries({queryKey: ["friends"]})})
-			socket.on("relations:friends:delete", () => {})
-			socket.on("relations:blocks:block", () => {})
-			socket.on("relations:blocks:unblock", () => {})
-		});
-		socket.connect();
-		return () => {
-			socket.disconnect();
+		console.log("SocketProvider useEffect")
+		const verified = authData?.verified;
+		if (!verified) { console.log("NOT VERIFIED SOCKET, RETURNING"); return; }
+		const onConnect = () => {
+			console.log("EMITING JOIN")
+			socket.emit("room:join", (data: {ok: boolean}) => {
+			if (!data.ok) {
+				console.log("SOCKET DATA NOT OK");
+				return;
+			}
+			console.log("\n--\n--\n--\nWS ROOM JOINED\n--\n--\n--\n")
+		})}
+		const onDisconnect = (b: any) => {
+			console.log("DISCONNECTED, BODY: ", b);
 		}
-	}, [verified])
+		const onConenctError = (e: Error) => {
+			console.log("\n\n\nWS ERROR:\n\n\n", e);
+			throw e;
+		}
+		socket.once("connect", onConnect);
+		socket.on("disconnect", onDisconnect);
+		socket.on("connect_error", onConenctError);
+		wsEndpoints.map((o) => {
+			socket.on(o["url"], o["func"]);
+		})
+		socket.connected ? onConnect() : socket.connect();
+		return () => {
+			socket.off("connect", onConnect);
+			wsEndpoints.map((e) => {
+				socket.off(e["url"], e["func"]);
+			})
+		}
+	}, [authData, authLoading]);
 
 	return (	
 		<>
