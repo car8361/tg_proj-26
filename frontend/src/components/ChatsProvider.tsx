@@ -50,7 +50,7 @@ export function Members({selectedChat, chatId, className} : {selectedChat: { nam
 
 	return (
 		<>
-		<div className={`flex flex-col flex-1 ${className}`}>
+		<div className={`flex flex-col flex-1 ${className} max-h-dvh overflow-y-scroll`}>
 			<div className="flex flex-row max-w-dvw justify-between md:justify-center h-12 border-y border-y-white sticky top-0 bg-gray-100">
 				<button className="cursor-pointer bg-white group transition-all duration-150 px-2 rounded-r-full lg:hidden" onClick={() => {navigate(`/chats?chatId=${chatId}`);}}>
 					<X className="size-10 group-hover:-translate-x-1" />
@@ -182,7 +182,9 @@ export function Chat({selectedChat, chatId, className} : {selectedChat: { name: 
 
 	const {getReferenceProps, getFloatingProps} = useInteractions([click, dismiss]);
 
-	const {isMounted, status} = useTransitionStatus(context, {duration: 200});
+	const {isMounted, status} = useTransitionStatus(context, {
+			duration: {open: 50, close: 50},
+		});
 
 	const inputRef = useRef<HTMLInputElement>(null);
 
@@ -195,6 +197,19 @@ export function Chat({selectedChat, chatId, className} : {selectedChat: { name: 
 		if (inputRef.current) observer.observe(inputRef.current);
 
 		return () => observer.disconnect();
+	}, [scrollY])
+
+	const initScroll = useRef(false);
+
+	useEffect(() => {
+		if (messagesLoading) return;
+		if (!initScroll.current) {inputRef.current?.scrollIntoView({ behavior: "instant" }); setFastScrollVisible(false); initScroll.current = false;}
+	}, [messages, messagesLoading]);
+
+	useEffect(() => {
+		const onKeyDownDown = () => inputRef.current?.focus();
+		document.addEventListener("keydown", onKeyDownDown);
+		return () => document.removeEventListener("keydown", onKeyDownDown);
 	}, [])
 
 	const emojiSectionsSymbols = [
@@ -220,12 +235,12 @@ export function Chat({selectedChat, chatId, className} : {selectedChat: { name: 
 	const updateMessage = useMutationPatchMessage();
 
 	return (
-		<div className={`flex flex-1 flex-col font-bold relative ${className}`}>
-			<div className="flex h-10 flex-row h-12 border-y border-y-white  sticky top-0 bg-gray-100 z-50">
+		<div className={`flex flex-1 flex-col font-bold relative ${className} max-h-dvh overflow-y-scroll`}>
+			<div className="flex flex-row border-y border-y-white  sticky top-0 bg-gray-100 z-50">
 				<button className="cursor-pointer bg-white group transition-all duration-150 px-2 rounded-r-full lg:hidden" onClick={() => {navigate("/chats");}}>
 					<ChevronLeft className="size-10 group-hover:-translate-x-1" />
 				</button>
-				<h1 className={"mx-auto min-w-0 truncate text-3xl my-auto"}>{selectedChat.name}</h1>
+				<h1 className={"mx-auto min-w-0 truncate text-3xl lg:p-1 my-auto"}>{selectedChat.name}</h1>
 				<button className="cursor-pointer bg-white transition-all duration-150 rounded-l-full px-2 lg:hidden" onClick={() => {navigate("/chats?chatId=6&showMembers=true")}}>
 					<UsersRound className="size-10 my-auto mx-auto" />
 				</button>
@@ -258,13 +273,17 @@ export function Chat({selectedChat, chatId, className} : {selectedChat: { name: 
 					   onChange={(e) => setInputValue(e.currentTarget.value)}
 					   onKeyDown={(e) => {
 					if (e.key === "Enter") {
-						e.currentTarget.value.length > 0 && sendMessage.mutate({
-							message: e.currentTarget.value,
-							chatId: chatId
-						});
+						if (e.currentTarget.value.length > 0)
+						{
+							sendMessage.mutate({
+								message: e.currentTarget.value,
+								chatId: chatId
+							});
+							setInputValue("");
+						}
 					}
 				}} />
-				<button className="my-auto cursor-pointer group" onClick={() => {inputValue.length > 0 && sendMessage.mutate({message: inputValue, chatId: chatId})}}>
+				<button className="my-auto cursor-pointer group" onClick={() => {if (inputValue.length > 0)  {sendMessage.mutate({message: inputValue, chatId: chatId}); setInputValue("");}}}>
 					<SendHorizonal className="lg:size-10 size-8 mr-2 group-hover:translate-x-2 group-hover:scale-110 transition-all duration-75" />
 				</button>
 				<button ref={refs.setReference} {...getReferenceProps()} className="my-auto mr-2 cursor-pointer group" onClick={() => setEmojisActive(v => !v)}>

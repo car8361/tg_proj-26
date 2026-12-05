@@ -119,7 +119,6 @@ export const useMutationSendMessage = () => useMutation({
 	onSuccess: (res, {chatId}) => {
 		if (res.ok) {
 			queryClient.invalidateQueries({queryKey: ["chat_messages", chatId]});
-			location.reload()
 		}
 	}
 })
