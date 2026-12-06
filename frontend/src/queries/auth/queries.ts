@@ -3,7 +3,8 @@ import type {Login, Register, Types} from "../../types/types.ts";
 import {queryClient} from "../../queryClient.ts";
 import type {SetStateAction} from "react";
 import {useNavigate} from "react-router";
-import { statusWithMessage } from "../utils.ts";
+import { KnownErrorExecutables, KnownErrors, statusWithMessage} from "../utils.ts";
+import type {alertStructure} from "../../Alert.tsx";
 
 
 export const useQueryAuth = () => useQuery<Types>({
@@ -82,7 +83,7 @@ export const useMutationDeleteAccount = () => useMutation({
 	}
 })
 
-export const useMutationLogin = (onError: () => void) => {
+export const useMutationLogin = (onError: (v: alertStructure) => void) => {
 	const navigate = useNavigate();
 	return useMutation({
 		mutationFn: async (Data: Login) => {
@@ -93,12 +94,18 @@ export const useMutationLogin = (onError: () => void) => {
 				credentials: "include",
 			})
 			if (!res.ok) {
-				onError();
+				if (KnownErrorExecutables[res.status]) {
+					return onError({
+						header: KnownErrorExecutables[res.status].header,
+						type: KnownErrorExecutables[res.status].type,
+						description: KnownErrorExecutables[res.status].description
+					})
+				}
 			}
 			return res;
 		},
 		onSuccess: (res) => {
-			const status = Number(res.status);
+			const status = Number(res?.status);
 			if (status >= 200 && status <= 299) {
 				queryClient.invalidateQueries({ queryKey: ["auth"] })
 				navigate("/")

@@ -1,13 +1,12 @@
 import {useMutationLogin} from "../queries/auth/queries.ts";
 import {useContext, useState} from "react";
-import {useAlert} from "../Alert.tsx";
+import {type alertStructure, useAlert} from "../Alert.tsx";
 
 function Login() {
     const {setAlerts} = useAlert();
 
-    const onError = () => {
-        console.log("SETTING");
-        setAlerts(v => [{type: "warning", header: "Invalid login", description: ""}, ...v]);
+    const onError = (alertBody: alertStructure) => {
+        setAlerts(v => [{type: alertBody.type, header: alertBody.header, description: alertBody.description}, ...v]);
     }
 
     const [errMsg, setErrMsg] = useState("");
