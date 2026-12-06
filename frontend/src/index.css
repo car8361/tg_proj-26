@@ -40,5 +40,11 @@
     50% { rotate: -10deg }
 }
 
+@keyframes dissapear {
+    0% {opacity: 100%}
+    75% {opacity: 100%}
+    100% {opacity: 0%}
+}
+
 @custom-variant hover (&:hover);
 @custom-variant group-hover (.group:hover &);

@@ -16,7 +16,7 @@ export const useQueryAuth = () => useQuery<Types>({
 			throw new Error(statusWithMessage[res.status] ?? "Failed to fetch data");
 		}
 		return res.json();
-	}
+	},
 })
 
 export const useMutationLogout = () => useMutation({
@@ -82,7 +82,7 @@ export const useMutationDeleteAccount = () => useMutation({
 	}
 })
 
-export const useMutationLogin = (setErrMsg: React.Dispatch<SetStateAction<string>>) => {
+export const useMutationLogin = (onError: () => void) => {
 	const navigate = useNavigate();
 	return useMutation({
 		mutationFn: async (Data: Login) => {
@@ -93,8 +93,7 @@ export const useMutationLogin = (setErrMsg: React.Dispatch<SetStateAction<string
 				credentials: "include",
 			})
 			if (!res.ok) {
-				res.status < 500 ? setErrMsg("Incorrect login details") : setErrMsg("Server error");
-				throw new Error(statusWithMessage[res.status] ?? "Failed to fetch data");
+				onError();
 			}
 			return res;
 		},
