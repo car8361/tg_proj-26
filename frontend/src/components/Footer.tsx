@@ -8,9 +8,8 @@ const ftl: Record<string, string> = {
 
 function Footer() {
 	const [searchParams, setSearchParams] = useSearchParams();
-	const isApp = !!searchParams.get("app");
 
-	return isApp && (
+	return (
 		<footer className={`
 		flex flex-wrap flex-row py-2
 		bg-digital-600 w-full text-white font-bold

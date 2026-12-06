@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import Input from "../components/authInput";
 import {useMutationRegister} from "../queries/auth/queries.ts";
 import {RegisterZod} from "../types/types.ts";
+import {type alertStructure, useAlert} from "../Alert.tsx";
 
 function Login() {
     const [errMsg, setErrMsg] = useState("");
@@ -10,7 +11,11 @@ function Login() {
     const [passErr, setPassErr] = useState("");
     const [passConfErr, setPassConfErr] = useState("");
 
-    const registerMut = useMutationRegister(setErrMsg);
+    const {setAlerts} = useAlert();
+    const onError = (alertBody: alertStructure) => {
+        setAlerts(v => [{header: alertBody.header, type: alertBody.type, description: alertBody.description}, ...v])
+    }
+    const registerMut = useMutationRegister(onError);
 
     const Register = (event: React.SubmitEvent<HTMLFormElement>) => {
         event.preventDefault();
@@ -81,14 +86,15 @@ function Login() {
 
     const passwordInputChanged = (value: string) => {
         if (value.length < 3 || value.length > 64) {
-            return setPassErr("Must containt 3 - 64 symbols");
+            return setPassErr("Must contain 3 - 64 symbols");
         }
         if (!(/[a-zA-Z]/.test(value) && /[\d]/.test(value) && /[^a-zA-Z0-9]/.test(value))) {
             return setPassErr("Must contain 3 - 64 allowed characters, at least 1 letter, 1 number and 1 symbol");
         }
     }
 
-    const errStyle = "text-red-500 text-lg lg:text-3xl"
+    const errStyle = "text-red-500 text-sm lg:text-lg";
+    const nonErrStyle = "text-gray-500 text-sm lg:text-lg";
 
     return (
         <form className={`flex flex-col w-[60%] mx-auto my-auto max-w-[500px] gap-2 lg:text-3xl`} onSubmit={Register}
@@ -100,9 +106,7 @@ function Login() {
                        className={`
                        transition-all hover:bg-digital-50 duration-75 border border-digital-300 rounded-md px-2 py-[1px]
                        `} />
-                {userErr && (
-                    <p className={errStyle}>{userErr}</p>
-                )}
+                <p className={userErr ? errStyle : nonErrStyle}>{userErr || "Unique 3 - 64 letter"}</p>
             </div>
             <div className="flex flex-col">
                 <label htmlFor="input-login-email" className={`font-bold text-digital-500`}>E-mail</label>
@@ -110,18 +114,14 @@ function Login() {
                        className={`
                        transition-all hover:bg-digital-50 duration-75 border border-digital-300 rounded-md px-2 py-[1px]
                        `} />
-                {emailErr && (
-                    <p className={errStyle}>{emailErr}</p>
-                )}
+                <p className={emailErr ? errStyle : nonErrStyle}>{emailErr || "Your e-mail address"}</p>
             </div>
             <div className="flex flex-col">
                 <label htmlFor="input-login-password" className={`font-bold text-digital-500`}>Password</label>
                 <input id="input-login-password" type="password" onChange={(e) => inputChanged(e.currentTarget.value, "password")} name="password" className={`
                        transition-all hover:bg-digital-50 duration-75 border border-digital-300 rounded-md px-2 py-[1px]
                        `}    />
-                {passErr && (
-                    <p className={errStyle}>{passErr}</p>
-                )}
+                <p className={passErr ? errStyle : nonErrStyle}>{passErr || "Password must have 3 - 64 valid characters, a letter, a number, a symbol"}</p>
             </div>
             <div className="flex flex-col">
                 <label htmlFor="input-login-confirm-password" className={`font-bold text-digital-500`}>Confirm password</label>
@@ -129,9 +129,7 @@ function Login() {
                        className={`
                        transition-all hover:bg-digital-50 duration-75 border border-digital-300 rounded-md px-2 py-[1px]
                        `} />
-                {passConfErr && (
-                    <p className={errStyle}>{passConfErr}</p>
-                )}
+                    <p className={passConfErr ? errStyle : nonErrStyle}>{passConfErr || "Your password again"}</p>
             </div>
             <button className={`
             transition-all duration-150

@@ -4,7 +4,7 @@ import {queryClient} from "../../queryClient.ts";
 import type {SetStateAction} from "react";
 import {useNavigate} from "react-router";
 import { KnownErrorExecutables, KnownErrors, statusWithMessage} from "../utils.ts";
-import type {alertStructure} from "../../Alert.tsx";
+import alert, {type alertStructure} from "../../Alert.tsx";
 
 
 export const useQueryAuth = () => useQuery<Types>({
@@ -114,7 +114,7 @@ export const useMutationLogin = (onError: (v: alertStructure) => void) => {
 	})
 }
 
-export const useMutationRegister = (setErrMsg: React.Dispatch<SetStateAction<string>>) => {
+export const useMutationRegister = (onError: (v: alertStructure) => void) => {
 	const navigate = useNavigate();
 	return useMutation({
 		mutationFn: async (Data: Register) => {
@@ -125,18 +125,21 @@ export const useMutationRegister = (setErrMsg: React.Dispatch<SetStateAction<str
 				credentials: "include",
 			});
 			if (!res.ok) {
-				switch (true) {
-					case res.status === 409: setErrMsg("Username or e-mail already taken"); break;
-					case res.status < 500 && res.status >= 400: setErrMsg("Incorrect registration data"); break;
-					case res.status >= 500: setErrMsg("Server error"); break;
+				if (res.status === 400) return onError({header: "Registration error", type: "warning", description: "Invalid data" });
+				if (res.status === 409) return onError({header: "Registration error", type: "warning", description: "Username or e-mail already taken" });
+				if (KnownErrorExecutables[res.status]) {
+					return onError({
+						header: KnownErrorExecutables[res.status].header,
+						type: KnownErrorExecutables[res.status].type,
+						description: KnownErrorExecutables[res.status].description
+					})
 				}
-				throw new Error(statusWithMessage[res.status] ?? "Failed to fetch data");
 			}
 			return res;
 		},
 		onSuccess: (res) => {
-			const status = res.status;
-			if (status >= 200 && status <= 299) {
+			const status = res?.status;
+			if (status && status >= 200 && status <= 299) {
 				navigate("/login");
 			}
 		}

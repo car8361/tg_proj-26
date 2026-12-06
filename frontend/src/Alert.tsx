@@ -24,11 +24,11 @@ function Alert({children}:{children:React.ReactNode}) {
 
 	return (
 		<AlertContext value={{alerts, setAlerts}}>
-			<div className="flex flex-1 flex-row relative overflow-y-hidden">
+			<div className="flex flex-1 flex-col relative overflow-y-hidden">
 				{children}
 				<div className="absolute top-1 right-1 flex flex-col gap-2">
 					{alerts.map((alert, index) => (
-						<AlertComponent alert={alert} timingMS={4000} />
+						<AlertComponent alert={alert} timingMS={4000} key={index} />
 					))}
 				</div>
 			</div>
@@ -53,7 +53,7 @@ function AlertComponent({alert, timingMS}: {alert: alertStructure, timingMS: num
 		<div style={{animationDuration: `${timingMS}ms`, border: `solid ${color} 1px`}}
 			className={`transition-all
 						animate-[dissapear_1s_ease_forwards]
-						w-50 min-w-[150px] aspect-4/2 rounded-xl shadow-md
+						w-50 lg:w-80 min-w-[150px] lg:min-w-[300px] aspect-4/2 rounded-xl shadow-md
 						bg-white/60 backdrop-blur-xs relative
 					`}>
 			<h2 className={`px-2 w-[80%] border-b mx-auto py-2 text-center ${type != "info" && `text-${color}` }`}>{alert.header}</h2>
