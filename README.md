@@ -1,4 +1,14 @@
 **Social media web app project**
+![img.png](img.png)
+**How to use**
+1. /login
+2. Click Don't have an account?
+4. Register
+5. Click Already have an account?
+6. Login
+7. Verify your e-mail address
+8. You're in!
+
 **- stack:**
   *frontend: react + tailwind css*
   *backend: nest js + prisma orm*
@@ -16,7 +26,12 @@
 - **chats** - chats, messages, adding people to chats..
 - **auth** - login, register..
 
-**LATEST Terra W6**
+**LATEST Terra W7:**
+- More UI changes (like alerts)
+- WebSockets fixed => real time chatting!
+- Overall improvements (check out the devlogs + commits)
+
+Terra W6
 - worked on the UI part (Not finished - will be done next week)
 - learned new tailwind CSS attributes
 - UI is now phone first! (Changed it to work on PC aswell)

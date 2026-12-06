@@ -7,9 +7,9 @@ const ftl: Record<string, string> = {
 }
 
 function Footer() {
-	const [searchParams, setSearchParams] = useSearchParams();
-
-	return (
+	const path = window.location.pathname;
+	const containsRestricted = path.includes("chats") || path.includes("friends") || path.includes("settings");
+	return !containsRestricted && (
 		<footer className={`
 		flex flex-wrap flex-row py-2
 		bg-digital-600 w-full text-white font-bold
