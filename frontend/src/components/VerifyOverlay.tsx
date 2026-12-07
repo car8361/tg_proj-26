@@ -1,6 +1,8 @@
 import {useEffect, useState} from "react";
-import { useMutationLogout, useQueryAuth, useMutation2fa } from "../queries/auth/queries.ts";
+import {useMutationLogout, useQueryAuth, useMutation2fa, useMutationResendCode} from "../queries/auth/queries.ts";
 import {queryClient} from "../queryClient.ts";
+import {useAlert} from "../Alert.tsx";
+import {getAlert} from "../utils/Alert.ts";
 
 
 function VerifyOverlay() {
@@ -8,6 +10,7 @@ function VerifyOverlay() {
 	const MutLogout = useMutationLogout();
 
 	const { data } = useQueryAuth();
+	const resend = useMutationResendCode(getAlert(useAlert().setAlerts));
 
 	const [error, setError] = useState<string>("");
 	const [code, setCode] = useState("");
@@ -57,7 +60,9 @@ function VerifyOverlay() {
 							`}
 							type="submit"
 						>Submit</button>
-						<button className="text-digital-400 cursor-pointer ml-auto lg:text-3xl">Resend code</button>
+						<button className="text-digital-400 cursor-pointer ml-auto lg:text-3xl"
+							onClick={() => resend.mutate()}
+						>Resend code</button>
 					</form>
 				</div>
 			</div>

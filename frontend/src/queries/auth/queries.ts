@@ -5,6 +5,7 @@ import type {SetStateAction} from "react";
 import {useNavigate} from "react-router";
 import { KnownErrorExecutables, KnownErrors, statusWithMessage} from "../utils.ts";
 import alert, {type alertStructure} from "../../Alert.tsx";
+import {AlertEnum, type GetAlert, type ReturnAlert} from "../../utils/Alert.ts";
 
 
 export const useQueryAuth = () => useQuery<Types>({
@@ -37,6 +38,28 @@ export const useMutationLogout = () => useMutation({
 			queryClient.invalidateQueries({queryKey: ["auth"]})
 			location.reload()
 		}
+	}
+})
+
+export const useMutationResendCode = (Alert: ReturnAlert) => useMutation({
+	mutationFn: async () => {
+		const res = await fetch("/api/auth/resend", {
+			method: "PATCH",
+			credentials: "include",
+		})
+		if (!res.ok) {
+			const v = KnownErrorExecutables[res.status];
+			if (v) {
+				Alert(
+					v.header,
+					v.type,
+					v.description
+				)
+			}
+		}
+	},
+	onSuccess: (res) => {
+		Alert("Code reset", AlertEnum.INFO, "Check your e-mail, if you're not receiving the code make sure to check spam aswell.")
 	}
 })
 
@@ -83,7 +106,7 @@ export const useMutationDeleteAccount = () => useMutation({
 	}
 })
 
-export const useMutationLogin = (onError: (v: alertStructure) => void) => {
+export const useMutationLogin = (Alert: ReturnAlert) => {
 	const navigate = useNavigate();
 	return useMutation({
 		mutationFn: async (Data: Login) => {
@@ -94,12 +117,13 @@ export const useMutationLogin = (onError: (v: alertStructure) => void) => {
 				credentials: "include",
 			})
 			if (!res.ok) {
-				if (KnownErrorExecutables[res.status]) {
-					return onError({
-						header: KnownErrorExecutables[res.status].header,
-						type: KnownErrorExecutables[res.status].type,
-						description: KnownErrorExecutables[res.status].description
-					})
+				const v = KnownErrorExecutables[res.status];
+				if (v) {
+					Alert(
+						v.header,
+						v.type,
+						v.description
+					)
 				}
 			}
 			return res;
@@ -108,13 +132,14 @@ export const useMutationLogin = (onError: (v: alertStructure) => void) => {
 			const status = Number(res?.status);
 			if (status >= 200 && status <= 299) {
 				queryClient.invalidateQueries({ queryKey: ["auth"] })
+				Alert("Login", AlertEnum.INFO, "Login succeeded")
 				navigate("/")
 			}
 		}
 	})
 }
 
-export const useMutationRegister = (onError: (v: alertStructure) => void) => {
+export const useMutationRegister = (Alert: ReturnAlert) => {
 	const navigate = useNavigate();
 	return useMutation({
 		mutationFn: async (Data: Register) => {
@@ -125,14 +150,15 @@ export const useMutationRegister = (onError: (v: alertStructure) => void) => {
 				credentials: "include",
 			});
 			if (!res.ok) {
-				if (res.status === 400) return onError({header: "Registration error", type: "warning", description: "Invalid data" });
-				if (res.status === 409) return onError({header: "Registration error", type: "warning", description: "Username or e-mail already taken" });
-				if (KnownErrorExecutables[res.status]) {
-					return onError({
-						header: KnownErrorExecutables[res.status].header,
-						type: KnownErrorExecutables[res.status].type,
-						description: KnownErrorExecutables[res.status].description
-					})
+				const v = KnownErrorExecutables[res.status];
+				if (res.status === 400) Alert("Registration error", AlertEnum.ERROR, "Invalid data" );
+				if (res.status === 409) Alert("Registration error", AlertEnum.ERROR, "Username or e-mail already taken" );
+				if (v) {
+					Alert(
+						v.header,
+						v.type,
+						v.description
+					)
 				}
 			}
 			return res;
@@ -140,6 +166,7 @@ export const useMutationRegister = (onError: (v: alertStructure) => void) => {
 		onSuccess: (res) => {
 			const status = res?.status;
 			if (status && status >= 200 && status <= 299) {
+				return Alert("Registration successful", AlertEnum.INFO, "Registeration succeeded, you can proceed by logging in now")
 				navigate("/login");
 			}
 		}

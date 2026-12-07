@@ -1,9 +1,9 @@
 import { X } from "lucide-react";
 import {createContext, useContext, useEffect, useState} from "react";
 import {useFloating} from "@floating-ui/react";
+import {AlertEnum} from "./utils/Alert.ts";
 
-export type alertType = "info" | "warning" | "error";
-export type alertStructure = {type: alertType, header: string, description: string}
+export type alertStructure = {type: AlertEnum, header: string, description: string}
 
 export const AlertContext = createContext<{alerts: alertStructure[], setAlerts: React.Dispatch<React.SetStateAction<alertStructure[]>>} | null>(null);
 
@@ -19,7 +19,7 @@ function Alert({children}:{children:React.ReactNode}) {
 	const [alerts, setAlerts] = useState<alertStructure[]>([]);
 
 	useEffect(() => {
-		console.log("Alerts changed")
+		console.log("Alerts changed, RECV: ", alerts);
 	}, [alerts])
 
 	return (
@@ -42,7 +42,7 @@ function AlertComponent({alert, timingMS}: {alert: alertStructure, timingMS: num
 	const {header, type, description} = alert;
 	console.log("ALERT COMP RECVD: ", alert)
 
-	const color = type === "warning" ? "orange" : type === "error" ? "red" : "black";
+	const color = type === AlertEnum.WARNING ? "orange" : type === AlertEnum.ERROR ? "red" : "black";
 
 	useEffect(() => {
 		const id = setTimeout(() => setAlerts(v => v.slice(0, -1)), timingMS);
@@ -56,7 +56,7 @@ function AlertComponent({alert, timingMS}: {alert: alertStructure, timingMS: num
 						w-50 lg:w-80 min-w-[150px] lg:min-w-[300px] aspect-4/2 rounded-xl shadow-md
 						bg-white/60 backdrop-blur-xs relative
 					`}>
-			<h2 className={`px-2 w-[80%] border-b mx-auto py-2 text-center ${type != "info" && `text-${color}` }`}>{alert.header}</h2>
+			<h2 className={`px-2 w-[80%] border-b mx-auto py-2 text-center ${type !== AlertEnum.INFO && `text-${color}` }`}>{alert.header}</h2>
 			<p className={`p-2 text-center text-balance`}>{description}</p>
 		</div>
 	)
