@@ -28,7 +28,7 @@ export const RegisterZod = z.object({
 
 export interface Types {
 	userId: string;
-	verified: string;
+	verified: boolean;
 	username: string;
 }
 

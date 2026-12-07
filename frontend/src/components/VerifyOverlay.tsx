@@ -23,7 +23,6 @@ function VerifyOverlay() {
 	}
 
 	return (
-		(data && data.userId && data.verified === "false") ? (
 			<div id="verify-overlay-div" className="fixed flex flex-col justify-center items-center border-box bg-black/80 w-full h-full z-10">
 				<div className={`bg-white p-5 rounded-lg w-[90dvw] max-w-[750px]`}>
 					<form className="flex flex-col gap-0 lg:gap-5 w-[100%] text-2xl" onSubmit={verifyCode}>
@@ -62,7 +61,6 @@ function VerifyOverlay() {
 					</form>
 				</div>
 			</div>
-		) : (<></>)
 	);
 }
 

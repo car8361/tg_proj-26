@@ -17,7 +17,7 @@ function App() {
 	const { data } = useQueryAuth();
 	console.log("Types data: ", data);
 	const url = window.location.pathname;
-	const showVerifyOverlay = data && data?.userId && data.verified === "false";
+	const showVerifyOverlay = data && data?.userId && data.verified === false;
 	return (
 		<div>
 			<SocketProvider>
