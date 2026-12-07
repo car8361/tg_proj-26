@@ -36,7 +36,7 @@ async function bootstrap() {
       whitelist: true,
       transform: true
     }))
-    app.useGlobalInterceptors(new GlobalInterceptor());
+  app.useGlobalInterceptors(new GlobalInterceptor());
   await app.listen(process.env.PORT ?? 3000, () => {
     console.log("Listening on port: ", process.env.PORT ?? 3000);
   });

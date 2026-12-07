@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import {MiddlewareConsumer, Module, NestModule} from '@nestjs/common';
 import { AuthModule } from './auth/auth.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { MailerModule } from './mailer/mailer.module.js';
@@ -8,9 +8,10 @@ import { ReportsModule } from './reports/reports.module.js';
 import { SocketModule } from './socket/socket.module.js';
 import {UserIdThrottlerGuard} from "./common/extensions/throttler.extension.js";
 import { ThrottlerModule } from "@nestjs/throttler";
-import {APP_GUARD} from "@nestjs/core";
+import {APP_FILTER, APP_GUARD} from "@nestjs/core";
 import { MeModule } from './me/me.module.js';
 import { ObjectModule } from './object/object.module.js';
+import {GlobalExceptionFilter} from "./errors/GlobalExceptionFilter.js";
 
 @Module({
   imports: [AuthModule, PrismaModule, MailerModule, ChatsModule, RelationsModule, ReportsModule, SocketModule, ThrottlerModule.forRoot({
@@ -22,6 +23,9 @@ import { ObjectModule } from './object/object.module.js';
     ],
   }), MeModule, ObjectModule],
   controllers: [],
-  providers: [{provide: APP_GUARD, useClass: UserIdThrottlerGuard}],
+  providers: [
+      {provide: APP_GUARD, useClass: UserIdThrottlerGuard},
+      {provide: APP_FILTER, useClass: GlobalExceptionFilter},
+  ],
 })
 export class AppModule {}

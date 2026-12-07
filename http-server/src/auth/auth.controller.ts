@@ -1,12 +1,12 @@
 import {
   Controller, Get, Post, Body, HttpCode, Req, Ip, UseGuards, Res, Query, ConflictException,
-  InternalServerErrorException, Delete, HttpException, HttpStatus, UnauthorizedException, ForbiddenException
+  InternalServerErrorException, Delete, HttpException, HttpStatus, UnauthorizedException, ForbiddenException, Patch
 } from '@nestjs/common';
 import { AuthService } from './auth.service.js';
 import { RegisterDto } from "./dto/register.dto.js";
 import { LoginDto } from './dto/login.dto.js';
 import type {Request, Response} from "express";
-import { SessionUID } from './auth.guard.js';
+import {SessionUID} from './auth.guard.js';
 import { SessionUserId } from '../common/decorators/session-user-id/session-user-id.decorator.js';
 import {EmailDto, UsernameDto} from './dto/auth.dto.js';
 import { $2faDto } from './dto/$2fa.dto.js';
@@ -30,7 +30,7 @@ export class AuthController {
   @Post('login')
   @HttpCode(200)
   async login(@Body() body: LoginDto, @Req() req: Request) {
-    const { identifier, password } = body;
+    const {identifier, password} = body;
     const user = await this.authService.loginUser(identifier, password);
     await new Promise<void>((resolve, reject) => {
       req.session.regenerate((err: Error) => (err ? reject(err) : resolve()));
@@ -38,17 +38,17 @@ export class AuthController {
     if (!user || !user.email) {
       throw new Error("Missing user error");
     }
-    try {
-      console.log("Sending mail: " + user.email);
-      await this.authService.sendMailCode(user.email, user.id!);
-    } catch (err) {
-      console.error(err);
-      throw new InternalServerErrorException("Server Error while sending mail");
-    }
+    await this.authService.sendMailCode(user.email, user.id!);
     req.session.userId = String(user.id);
-    req.session.verified = String(false);
+    req.session.verified = false;
     req.session.username = String(user.username);
     return;
+  }
+
+  @Patch("resend")
+  @UseGuards(SessionUID)
+  async resend(@SessionUserId() userId: bigint) {
+
   }
 
   @Post('logout')
@@ -75,20 +75,8 @@ export class AuthController {
     console.log(body);
     const { code } = body;
     const verified = await this.authService.verifyCode(code, userId, req.ip ?? "Neznámá IP adresa");
-    if (verified === "409") {
-      await new Promise((resolve, reject) => {
-        req.session.destroy((err: Error) => { if (err) { throw err } else { resolve(true) }});
-      })
-      res.clearCookie(process.env.SESSION_NAME!);
-      throw new ConflictException();
-    }
-    if (verified === "403") {
-      throw new ForbiddenException();
-    }
-    if (verified === "200") {
-      req.session.verified = true;
-      return {ok: true};
-    }
+    req.session.verified = true;
+    return {ok: true};
   }
 
   @Get('user')

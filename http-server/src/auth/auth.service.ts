@@ -5,6 +5,7 @@ import { randomInt } from "node:crypto";
 import { PrismaClientKnownRequestError } from '@prisma/client/runtime/client';
 import { MailerService } from '../mailer/mailer.service.js';
 import {SocketGateway} from "../socket/socket.gateway.js";
+import {ForceLogoutException} from "../errors/ForceLogoutException.js";
 
 @Injectable()
 export class AuthService {
@@ -27,6 +28,7 @@ export class AuthService {
       throw err;
     }
   }
+
   async loginUser(identifier: string, password: string) {
     const userQuery = await this.conn.user.findFirst({
       where: {
@@ -66,50 +68,62 @@ export class AuthService {
       `<div>Your verification code is: ${code}.\nIt is going to expire in 5 minutes. Please do not share this code with anybody.</div>`
     )
   }
-  async verifyCode(code: string, userId: bigint, ip: string): Promise<boolean | string> {
+
+  async resendMailCode(userId: bigint) {
+    const f = await this.conn.email_code.findFirst({
+      where: {user_id: userId},
+      select: {due_until: true}
+    })
+    if (!f) {
+      throw new NotFoundException("E-mail code not found")
+    }
+    if (f.due_until.getTime() - Date.now() < (5 * 1000 * 60)) {
+      await this.conn.email_code.deleteMany({
+        where: {user_id: userId}
+      })
+      throw new UnauthorizedException("E-mail code expired")
+    }
+    const getMail = await this.conn.user.findFirst({
+      where: {id: userId},
+      select: {email: true}
+    })
+  }
+
+  async verifyCode(code: string, userId: bigint, ip: string): Promise<boolean> {
     const res = await this.conn.email_code.findFirstOrThrow({
       where: { user_id: userId },
     })
     if (!res) {
-      return "409";
+      throw new ForceLogoutException(409, "Code does not exist");
     }
     if (new Date() > res.due_until) {
       await this.conn.email_code.deleteMany({
         where: {user_id: res.user_id}
       });
-      return "409";
-    }
-    if (res.attempts >= 3) {
-      try {
-        await this.conn.email_code.deleteMany({
-          where: {user_id: res.user_id}
-        });
-        return "409";
-      } catch (err) {
-        if (err instanceof PrismaClientKnownRequestError) {
-          if (err.code === "P2025") {
-            return "409"
-          }
-        }
-      }
-      console.log("Mail to be sent the sus activity: ", res.email);
-      this.mailer.sendMail(
-        res.email,
-        `Suspicious activity`,
-        `Somebody is trying to log into your account from: ${ip}.`,
-        `<div>Somebody is trying to log into your account from: ${ip}.<div>`,
-      );
-      return "409";
+      throw new ForceLogoutException(409, "Code expired");
     }
     if (res?.code !== code) {
+      if (res.attempts + 1 >= 3) {
+        await this.conn.email_code.deleteMany({
+          where: {user_id: res.user_id}
+        })
+        this.mailer.sendMail(
+            res.email,
+            `Suspicious activity`,
+            `Somebody is trying to log into your account from: ${ip}.`,
+            `<div>Somebody is trying to log into your account from: ${ip}.<div>`,
+        );
+        throw new ForceLogoutException(409, "Too many attempts");
+      }
       await this.conn.email_code.update({
         where: {id: res.id},
         data: { attempts: res.attempts + 1 },
       })
-      return "403";
+      throw new UnauthorizedException("Invalid code");
     }
-    return "200";
+    return true;
   }
+
   async getUser(username: string) {
     return this.conn.user.findFirst({
       where: { username },
