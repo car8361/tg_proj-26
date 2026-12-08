@@ -6,7 +6,7 @@ import { AuthService } from './auth.service.js';
 import { RegisterDto } from "./dto/register.dto.js";
 import { LoginDto } from './dto/login.dto.js';
 import type {Request, Response} from "express";
-import {SessionUID} from './auth.guard.js';
+import {NotVerified, SessionUID} from './auth.guard.js';
 import { SessionUserId } from '../common/decorators/session-user-id/session-user-id.decorator.js';
 import {EmailDto, UsernameDto} from './dto/auth.dto.js';
 import { $2faDto } from './dto/$2fa.dto.js';
@@ -19,12 +19,21 @@ export class AuthController {
 
   @Post('register')
   @HttpCode(201)
-  async register(@Body() body: RegisterDto, @Ip() ip: string) {
+  async register(@Body() body: RegisterDto, @Ip() ip: string, @Req() req: Request)  {
+    await this.authService.successCaptchaOrThrow(body.captchaToken);
     const { username, email, password, confirmPassword } = body;
     if (password !== confirmPassword) {
       throw new HttpException("Passwords don't match", 400);
     }
-    return this.authService.registerUser(username, email, password, ip);
+    const userId = await this.authService.registerUser(username, email, password, ip);
+    await this.authService.sendMailCode(email, userId);
+    await new Promise<void>((resolve, reject) => {
+      req.session.regenerate((err: Error) => (err ? reject(err) : resolve()));
+    });
+    req.session.userId = String(userId);
+    req.session.verified = false;
+    req.session.username = String(username);
+    return;
   }
 
   @Post('login')
@@ -35,24 +44,25 @@ export class AuthController {
     await new Promise<void>((resolve, reject) => {
       req.session.regenerate((err: Error) => (err ? reject(err) : resolve()));
     });
-    if (!user || !user.email) {
-      throw new Error("Missing user error");
-    }
-    await this.authService.sendMailCode(user.email, user.id!);
     req.session.userId = String(user.id);
-    req.session.verified = false;
+    req.session.verified = user.verified;
     req.session.username = String(user.username);
     return;
   }
 
-  @Patch("resend")
+  @Post("resend")
   @UseGuards(SessionUID)
+  @UseGuards(NotVerified)
+  @HttpCode(200)
   async resend(@SessionUserId() userId: bigint) {
-
+    const mail = await this.authService.getMailFromUserId(userId);
+    await this.authService.sendMailCode(mail, userId);
+    return;
   }
 
   @Post('logout')
   @HttpCode(200)
+  @UseGuards(SessionUID)
   async logout(@Req() req: Request, @Res({passthrough: true}) res: Response) {
     const userId = req.session.userId;
     await new Promise<void>((resolve, reject) => {
@@ -63,10 +73,11 @@ export class AuthController {
     return {ok: true};
   }
 
-  @Post('2fa')
+  @Patch('verify')
   @UseGuards(SessionUID)
+  @UseGuards(NotVerified)
   @HttpCode(201)
-  async _2fa(
+  async verify(
     @Req() req: Request,
     @Res({passthrough: true}) res: Response,
     @Body() body: $2faDto,
@@ -74,7 +85,7 @@ export class AuthController {
   ) {
     console.log(body);
     const { code } = body;
-    const verified = await this.authService.verifyCode(code, userId, req.ip ?? "Neznámá IP adresa");
+    await this.authService.verifyCode(code, userId, req.ip ?? "Neznámá IP adresa");
     req.session.verified = true;
     return {ok: true};
   }

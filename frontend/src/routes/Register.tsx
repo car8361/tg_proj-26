@@ -1,8 +1,10 @@
-import { useRef, useState } from "react";
-import Input from "../components/authInput";
+import {useEffect, useRef, useState} from "react";
+import ReCAPTCHA from "react-google-recaptcha"
+//6LcHp0IuAAAAAPPbryYDWYUg4wq7Bf06zWlju5ku
 import {useMutationRegister} from "../queries/auth/queries.ts";
 import {RegisterZod} from "../types/types.ts";
 import {type alertStructure, useAlert} from "../Alert.tsx";
+import {getTanstackAlerts} from "../utils/Alert.ts";
 
 function Login() {
     const [errMsg, setErrMsg] = useState("");
@@ -10,12 +12,25 @@ function Login() {
     const [emailErr, setEmailErr] = useState("");
     const [passErr, setPassErr] = useState("");
     const [passConfErr, setPassConfErr] = useState("");
+    const wrapCaptchaRef = useRef<HTMLDivElement>(null);
+    const [captcha, setCaptcha] = useState<string | null>();
+    const [captchaScale, setCaptchaScale] = useState<number>(1);
+    const captchaX = 304;
+    const captchaY = 78;
+
+    useEffect(() => {
+        const innerDiv = wrapCaptchaRef.current;
+        if (!innerDiv) return;
+        const observer = new ResizeObserver(([entry]) => setCaptchaScale(entry.contentRect.width / captchaX));
+        observer.observe(innerDiv);
+        return () => observer.disconnect();
+    }, [])
 
     const {setAlerts} = useAlert();
     const onError = (alertBody: alertStructure) => {
         setAlerts(v => [{header: alertBody.header, type: alertBody.type, description: alertBody.description}, ...v])
     }
-    const registerMut = useMutationRegister(onError);
+    const registerMut = useMutationRegister(getTanstackAlerts);
 
     const Register = (event: React.SubmitEvent<HTMLFormElement>) => {
         event.preventDefault();
@@ -27,7 +42,7 @@ function Login() {
             console.log("PARSING FAIL ", result.error);
             return setErrMsg(result.error.issues[0].message);
         }
-        registerMut.mutate(result.data);
+        registerMut.mutate({...result.data, captchaToken: String(captcha)});
     }
 
     const timeout = useRef<number>(undefined);
@@ -131,7 +146,15 @@ function Login() {
                        `} />
                     <p className={passConfErr ? errStyle : nonErrStyle}>{passConfErr || "Your password again"}</p>
             </div>
-            <button className={`
+            <div ref={wrapCaptchaRef} className="w-full" style={{height: captchaY * captchaScale}}>
+                <div style={{scale: captchaScale, transformOrigin: "0 0"}}>
+                    <ReCAPTCHA
+                        sitekey="6LcHp0IuAAAAAPPbryYDWYUg4wq7Bf06zWlju5ku"
+                        onChange={v => setCaptcha(v)}
+                    ></ReCAPTCHA>
+                </div>
+            </div>
+            <button disabled={!captcha} className={`
             transition-all duration-150
             bg-digital-500 hover:bg-digital-400
             rounded-md mt-2 font-bold text-white cursor-pointer py-[1px] leading-normal

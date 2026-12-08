@@ -44,7 +44,7 @@ export const useMutationLogout = () => useMutation({
 export const useMutationResendCode = (Alert: ReturnAlert) => useMutation({
 	mutationFn: async () => {
 		const res = await fetch("/api/auth/resend", {
-			method: "PATCH",
+			method: "POST",
 			credentials: "include",
 		})
 		if (!res.ok) {
@@ -63,27 +63,35 @@ export const useMutationResendCode = (Alert: ReturnAlert) => useMutation({
 	}
 })
 
-export const useMutation2fa = () => useMutation({
+export const useMutationCode = (Alert: ReturnAlert) => useMutation({
 	mutationFn: async (code: string) => {
-		const res = await fetch("/api/auth/2fa", {
-			method: "POST",
+		const res = await fetch("/api/auth/verify", {
+			method: "PATCH",
 			credentials: "include",
 			headers: { "Content-Type": "application/json" },
 			body: JSON.stringify({code})
 		})
 		if (!res.ok) {
+			switch (res.status) {
+				case 409:
+					Alert("Code expired", AlertEnum.ERROR, "Please re-login");
+					break;
+				case 403:
+					Alert("Too many attempts", AlertEnum.ERROR, "You've made too many attempts, the code is now invalid. Please try logging in again.")
+					break;
+				case 401:
+					Alert("Invalid code", AlertEnum.ERROR, "You've entered an invalid code.")
+					break;
+			}
+			if (res.status === 401) Alert("Too many attempts", AlertEnum.ERROR, "You've made too many attempts, the code is now invalid. Please try logging in again.")
 			if (res.status === 409 || res.status === 403) {
 				await queryClient.invalidateQueries({queryKey: ["auth"]});
-				location.reload()
 			}
-			throw new Error(statusWithMessage[res.status] ?? "Failed to fetch data");
 		}
 		return res;
 	},
-	onSuccess: (res) => {
-		if (res.ok) {
-			location.reload()
-		}
+	onSettled: async (res) => {
+		await queryClient.invalidateQueries({queryKey: ["auth"]});
 	}
 })
 
@@ -140,7 +148,6 @@ export const useMutationLogin = (Alert: ReturnAlert) => {
 }
 
 export const useMutationRegister = (Alert: ReturnAlert) => {
-	const navigate = useNavigate();
 	return useMutation({
 		mutationFn: async (Data: Register) => {
 			const res = await fetch("/api/auth/register", {
@@ -163,12 +170,10 @@ export const useMutationRegister = (Alert: ReturnAlert) => {
 			}
 			return res;
 		},
-		onSuccess: (res) => {
-			const status = res?.status;
-			if (status && status >= 200 && status <= 299) {
-				return Alert("Registration successful", AlertEnum.INFO, "Registeration succeeded, you can proceed by logging in now")
-				navigate("/login");
-			}
+		onSuccess: async (res) => {
+			Alert("Registration successful", AlertEnum.INFO, "Registeration succeeded, you can proceed by logging in now")
+			await queryClient.invalidateQueries({ queryKey: ["auth"] });
+			location.reload();
 		}
 	})
 }

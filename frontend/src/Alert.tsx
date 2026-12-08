@@ -26,7 +26,7 @@ function Alert({children}:{children:React.ReactNode}) {
 		<AlertContext value={{alerts, setAlerts}}>
 			<div className="flex flex-1 flex-col relative overflow-y-hidden">
 				{children}
-				<div className="absolute top-1 right-1 flex flex-col gap-2">
+				<div className="absolute top-1 right-1 flex flex-col gap-2 z-9999">
 					{alerts.map((alert, index) => (
 						<AlertComponent alert={alert} timingMS={4000} key={index} />
 					))}

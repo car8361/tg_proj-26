@@ -1,4 +1,4 @@
-import alert, {type alertStructure} from "../Alert.tsx";
+import alert, {type alertStructure, useAlert} from "../Alert.tsx";
 
 export enum AlertEnum {
 	ERROR,
@@ -7,9 +7,10 @@ export enum AlertEnum {
 }
 export type GetAlert = (setAlert: React.Dispatch<React.SetStateAction<alertStructure[]>>) => void;
 export type ReturnAlert = (header: string, type: AlertEnum, description: string) => void;
-export const getAlert = (setAlert: React.Dispatch<React.SetStateAction<alertStructure[]>>) => {
+export const getTanstackAlerts = () => {
+	const { setAlerts } = useAlert();
 	return (header: string, type: AlertEnum, description: string) => {
 		console.log("SETTING ALERTS: ", {header, type, description});
-		setAlert(v => [{header, type, description}, ...v])
+		setAlerts(v => [{header, type, description}, ...v])
 	}
 }

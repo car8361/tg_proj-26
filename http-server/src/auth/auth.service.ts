@@ -1,4 +1,11 @@
-import { ConflictException, Injectable, UnauthorizedException, Logger, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  UnauthorizedException,
+  Logger,
+  NotFoundException,
+  ForbiddenException
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import * as b from "bcrypt";
 import { randomInt } from "node:crypto";
@@ -18,11 +25,11 @@ export class AuthService {
         select: { id: true, username: true },
       });
 
-      return { id: user.id.toString(), username: user.username };
+      return user.id;
     } catch (err) {
       if (err instanceof PrismaClientKnownRequestError) {
         if (err.code === "P2002") {
-          throw new ConflictException('Username not unique');
+          throw new ConflictException('Username or e-mail not unique');
         }
       }
       throw err;
@@ -37,7 +44,7 @@ export class AuthService {
           { email: identifier },
         ],
       },
-      select: {id: true, email: true, username: true, password: true},
+      select: {id: true, email: true, username: true, password: true, verified: true},
     });
 
     const DUMMY_HASH = process.env.DUMMY_HASH;
@@ -48,7 +55,7 @@ export class AuthService {
       throw new UnauthorizedException('Invalid identifier or password');
     }
 
-    return {id: userQuery?.id, email: userQuery?.email, username: userQuery?.username };
+    return {id: userQuery?.id, email: userQuery?.email, username: userQuery?.username, verified: userQuery?.verified };
   }
   async sendMailCode(email: string, userId: bigint) {
     let code = randomInt(1000000).toString();
@@ -63,9 +70,9 @@ export class AuthService {
     })
     this.mailer.sendMail(
       email,
-      `Your verification code`,
-      `Your verification code is: ${code}.\nIt is going to expire in 5 minutes. Please do not share this code with anybody.`,
-      `<div>Your verification code is: ${code}.\nIt is going to expire in 5 minutes. Please do not share this code with anybody.</div>`
+      `Your Chat App verification code`,
+      `Your e-mail verification code is: ${code}.\nIt is going to expire in 5 minutes. Please do not share this code with anybody.`,
+      `<div>Your e-mail verification code is: ${code}.\nIt is going to expire in 5 minutes. Please do not share this code with anybody.</div>`
     )
   }
 
@@ -89,18 +96,23 @@ export class AuthService {
     })
   }
 
+  async getMailFromUserId(userId: bigint) {
+    const u = await this.conn.email_code.findFirst({
+      where: {user_id: userId},
+      select: {email: true}
+    })
+    return String(u?.email);
+  }
+
   async verifyCode(code: string, userId: bigint, ip: string): Promise<boolean> {
-    const res = await this.conn.email_code.findFirstOrThrow({
+    const res = await this.conn.email_code.findFirst({
       where: { user_id: userId },
     })
-    if (!res) {
-      throw new ForceLogoutException(409, "Code does not exist");
-    }
-    if (new Date() > res.due_until) {
+    if (!res || new Date() > res.due_until) {
       await this.conn.email_code.deleteMany({
-        where: {user_id: res.user_id}
+        where: {user_id: res?.user_id}
       });
-      throw new ForceLogoutException(409, "Code expired");
+      throw new ConflictException("Code expired");
     }
     if (res?.code !== code) {
       if (res.attempts + 1 >= 3) {
@@ -113,7 +125,7 @@ export class AuthService {
             `Somebody is trying to log into your account from: ${ip}.`,
             `<div>Somebody is trying to log into your account from: ${ip}.<div>`,
         );
-        throw new ForceLogoutException(409, "Too many attempts");
+        throw new ForceLogoutException(403, "Too many attempts");
       }
       await this.conn.email_code.update({
         where: {id: res.id},
@@ -121,7 +133,28 @@ export class AuthService {
       })
       throw new UnauthorizedException("Invalid code");
     }
+    await this.conn.user.update({
+      where: {id: userId},
+      data: {verified: true}
+    })
     return true;
+  }
+
+  async successCaptchaOrThrow(token: string) {
+    console.log("got token: ", token);
+    const res = await fetch("https://www.google.com/recaptcha/api/siteverify", {
+      method: "POST",
+      body: new URLSearchParams({
+        secret: process.env.RECAPTCHA_SECRET!,
+        response: token
+      })
+    })
+    const data = await res.json();
+    console.log("SITEVERIFY DATA: ", data);
+    if (!data.success) {
+      throw new UnauthorizedException("Invalid captcha");
+    }
+    return data.success;
   }
 
   async getUser(username: string) {

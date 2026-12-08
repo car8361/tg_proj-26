@@ -20,6 +20,7 @@ model User {
   description  String? @db.VarChar(512)
   picture      String  @default("https://bucket.dnck.dev/pfp/default-avatar-icon-of-social-media-user-vector.jpg") @db.VarChar(128)
   display_name String  @db.VarChar(64)
+  verified     Boolean @default(false)
 
   user_email_code_reference     Email_code[]   @relation("email_codes_user_reference")
   user_relation_owner_reference Relation[]     @relation("relation_owner_id_user_reference")

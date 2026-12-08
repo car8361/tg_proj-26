@@ -23,3 +23,14 @@ export class SessionVerified implements CanActivate {
     return req.session.verified === true;
   }
 }
+
+@Injectable()
+export class NotVerified implements CanActivate {
+  canActivate(context: ExecutionContext) {
+    const req = context.switchToHttp().getRequest();
+    if (!req.session.verified) {
+      return true;
+    }
+    return false;
+  }
+}

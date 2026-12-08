@@ -1,16 +1,13 @@
 import {useMutationLogin} from "../queries/auth/queries.ts";
 import {useContext, useState} from "react";
 import {type alertStructure, useAlert} from "../Alert.tsx";
+import { getTanstackAlerts} from "../utils/Alert.ts";
 
 function Login() {
     const {setAlerts} = useAlert();
 
-    const onError = (alertBody: alertStructure) => {
-        setAlerts(v => [{type: alertBody.type, header: alertBody.header, description: alertBody.description}, ...v]);
-    }
-
     const [errMsg, setErrMsg] = useState("");
-    const loginMut = useMutationLogin(onError);
+    const loginMut = useMutationLogin(getTanstackAlerts());
 
     function formSubmit(e: React.SubmitEvent<HTMLFormElement>) {
         e.preventDefault();

@@ -21,7 +21,7 @@ export class GlobalInterceptor implements NestInterceptor {
 			}
 			const req: Request = context.switchToHttp().getRequest();
 			const requestId = randomUUID();
-			const secret = ["password", "email"];
+			const secret = ["password", "email", "confirmPassword"];
 			this.logger.log
 			(`ID: ${requestId}, Handler name: ${context.getHandler().name}, time: ${this.generateTime()}, body: ${Object.entries(req.body ?? {}).map((pair, i) => {
 				if (secret.find(s => s === pair[0])) {

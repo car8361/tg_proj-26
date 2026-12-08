@@ -11,6 +11,7 @@ export interface Register {
 	email: string;
 	password: string;
 	confirmPassword: string;
+	captchaToken: string;
 }
 
 export const RegisterZod = z.object({

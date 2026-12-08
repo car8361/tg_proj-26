@@ -43,3 +43,8 @@ export class CodeDto {
     @Length(6, 6, {message: "Kód musí mít 6 znaků"})
     code: string;
 }
+
+export class CaptchaTokenDto {
+    @IsString({message: "DTO"})
+    captchaToken: string;
+}
