@@ -1,9 +1,9 @@
-import {Chat, LoadingChat, Members } from "./ChatsProvider";
-import {useQueryChats} from "../queries/chats/queries.ts";
+import {Chat, LoadingChat, Members } from "./Routes/ChatsProvider.tsx";
+import {useQueryChats} from "../../queries/chats/queries.ts";
 import {useNavigate, useSearchParams} from "react-router";
 import {useMemo} from "react";
-import Friends from "./Friends.tsx";
-import {Settings} from "./Settings.tsx";
+import Friends from "./Routes/Friends.tsx";
+import {Settings} from "./Routes/Settings.tsx";
 
 export function ChatsInjector() {
 	const [params, setParams] = useSearchParams();

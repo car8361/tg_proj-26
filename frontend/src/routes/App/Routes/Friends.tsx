@@ -5,11 +5,11 @@ import {
 	useQueryFriends,
 	useQueryOutgoing,
 	useQueryPending,
-} from "../queries/relations/queries.ts";
-import { useMutationChat } from "../queries/chats/queries.ts";
+} from "../../../queries/relations/queries.ts";
+import { useMutationChat } from "../../../queries/chats/queries.ts";
 import React, {useEffect, useState} from "react";
-import { ChatType } from "../queries/utils.ts";
-import Confirm from "./Confirm.tsx";
+import { ChatType } from "../../../queries/utils.ts";
+import Confirm from "../../../components/Confirm.tsx";
 
 import {
 	SendHorizontal,
@@ -33,9 +33,9 @@ import {
 	useInteractions,
 	useTransitionStatus, flip
 } from "@floating-ui/react";
-import type {GetPending} from "../types/types.ts";
+import type {GetPending} from "../../../types/types.ts";
 import type {UseQueryResult} from "@tanstack/react-query";
-import NavigationPanel from "./AppNavigationPanel.tsx";
+import NavigationPanel from "../../../components/AppNavigationPanel.tsx";
 import {useNavigate} from "react-router";
 
 function Friends() {
@@ -106,11 +106,11 @@ function Friends() {
 					<div className={`
 						flex flex-row min-w-0
 						w-[80%] mx-auto
-						bg-digital-100
+						bg-gray-100
 						rounded-full
 						p-2
 						max-w-[800px]
-						hover:bg-white
+						hover:bg-gray-50
 						transition-all
 					`}>
 						<input value={sendField} placeholder="Type the username" className={`

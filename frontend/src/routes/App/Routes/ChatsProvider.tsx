@@ -7,16 +7,16 @@ import {
 	useQueryChatMembers,
 	useQueryChatMessages, useQueryChats,
 	useQueryChatUserPrivilages
-} from "../queries/chats/queries.ts";
+} from "../../../queries/chats/queries.ts";
 
 import {Check, Plus, UsersRound, X, ChevronDown, ChevronLeft, SendHorizonal, FaceSlightlySmilingPlus, Search, FaceSlightlySmiling, Leaf, Soup, Activity, TrainHighSpeed, LampDesk, Asterisk, Flag, Motorbike, Pencil, Trash} from "lucide-react";
 import {act, useEffect, useMemo, useRef, useState} from "react";
-import type {GetChatMembers, GetChatMessages, GetChats, GetFriends} from "../types/types.ts";
-import {ChatType} from "../queries/utils.ts";
+import type {GetChatMembers, GetChatMessages, GetChats, GetFriends} from "../../../types/types.ts";
+import {ChatType} from "../../../queries/utils.ts";
 import {useNavigate, useParams, useSearchParams} from "react-router";
 import React from "react";
-import EmojisJSON from "../emojis.json";
-import Confirm from "./Confirm";
+import EmojisJSON from "../../../emojis.json";
+import Confirm from "../../../components/Confirm.tsx";
 import {
 	autoUpdate,
 	flip,
@@ -28,9 +28,9 @@ import {
 	useInteractions,
 	useTransitionStatus, useTransitionStyles
 } from "@floating-ui/react";
-import NavigationPanel from "./AppNavigationPanel.tsx";
-import {useQueryAuth} from "../queries/auth/queries.ts";
-import {useQueryFriends} from "../queries/relations/queries.ts";
+import NavigationPanel from "../../../components/AppNavigationPanel.tsx";
+import {useQueryAuth} from "../../../queries/auth/queries.ts";
+import {useQueryFriends} from "../../../queries/relations/queries.ts";
 
 export function Members({selectedChat, chatId, className} : {selectedChat: { name: string }, chatId: string | null, className?: string}) {
 	const [searchValue, setSearchValue] = useState("");

@@ -17,6 +17,7 @@ import {GlobalExceptionFilter} from "./errors/GlobalExceptionFilter.js";
   imports: [AuthModule, PrismaModule, MailerModule, ChatsModule, RelationsModule, ReportsModule, SocketModule, ThrottlerModule.forRoot({
     throttlers: [
       {
+        name: "default",
         ttl: 60000,
         limit: 25
       }

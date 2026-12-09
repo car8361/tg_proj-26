@@ -1,45 +1,44 @@
 import {useMutation, useQuery} from "@tanstack/react-query";
 import type {Login, Register, Types} from "../../types/types.ts";
 import {queryClient} from "../../queryClient.ts";
-import type {SetStateAction} from "react";
 import {useNavigate} from "react-router";
-import { KnownErrorExecutables, KnownErrors, statusWithMessage} from "../utils.ts";
-import alert, {type alertStructure} from "../../Alert.tsx";
-import {AlertEnum, type GetAlert, type ReturnAlert} from "../../utils/Alert.ts";
+import {KnownErrorExecutables, statusWithMessage} from "../utils.ts";
+import {AlertEnum, getTanstackAlerts, type ReturnAlert} from "../../utils/Alert.ts";
 
 
 export const useQueryAuth = () => useQuery<Types>({
-	queryKey: ["auth"],
-	queryFn: async () => {
-		console.log("Fetching auth");
-		const res = await fetch ("/api/auth/me");
-		console.log(`AUTH RES STATUS: ${res.status}`)
-		if (!res.ok) {
-			throw new Error(statusWithMessage[res.status] ?? "Failed to fetch data");
-		}
-		return res.json();
-	},
-})
+		queryKey: ["auth"],
+		queryFn: async () => {
+			console.log("Fetching auth");
+			const res = await fetch("/api/auth/me");
+			console.log(`AUTH RES STATUS: ${res.status}`)
+			if (!res.ok) {
+				throw new Error(statusWithMessage[res.status] ?? "Failed to fetch data");
+			}
+			return res.json();
+		},
+	})
 
-export const useMutationLogout = () => useMutation({
-	mutationFn: async () => {
-		const res = await fetch ("/api/auth/logout", {
-			method: "POST",
-			credentials: "include",
-			headers: {"Content-Type": "application/json"},
-		});
-		if (!res.ok) {
-			throw new Error(statusWithMessage[res.status] ?? "Failed to fetch data");
-		}
-		return res;
-	},
-	onSuccess: (res) => {
-		if (res.ok) {
+export const useMutationLogout = () => {
+	const Alert = getTanstackAlerts();
+	return useMutation({
+		mutationFn: async () => {
+			const res = await fetch("/api/auth/logout", {
+				method: "POST",
+				credentials: "include",
+				headers: {"Content-Type": "application/json"},
+			});
+			if (!res.ok) {
+				throw new Error(statusWithMessage[res.status] ?? "Failed to fetch data");
+			}
+			return res;
+		},
+		onSuccess: (res) => {
+			Alert("Loggout successful", AlertEnum.INFO, "You logged out of your account successfuly.")
 			queryClient.invalidateQueries({queryKey: ["auth"]})
-			location.reload()
 		}
-	}
-})
+	})
+}
 
 export const useMutationResendCode = (Alert: ReturnAlert) => useMutation({
 	mutationFn: async () => {

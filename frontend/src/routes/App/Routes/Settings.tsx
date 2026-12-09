@@ -1,5 +1,5 @@
-import {useMutationDisplayName, useQueryMe} from "../queries/me/queries.ts";
-import NavigationPanel from "./AppNavigationPanel.tsx";
+import {useMutationDisplayName, useQueryMe} from "../../../queries/me/queries.ts";
+import NavigationPanel from "../../../components/AppNavigationPanel.tsx";
 import {ChevronLeft, Search, User} from "lucide-react";
 import React, {useEffect, useRef, useState} from "react";
 import {useNavigate} from "react-router";

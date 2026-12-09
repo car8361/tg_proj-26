@@ -1,12 +1,12 @@
 import {useLocation, useNavigate, useSearchParams} from "react-router";
-import {useMutationChat, useMutationDeleteChat, useQueryChats} from "../queries/chats/queries.ts";
+import {useMutationChat, useMutationDeleteChat, useQueryChats} from "../../queries/chats/queries.ts";
 import React, {type ReactNode, useEffect, useMemo, useRef, useState} from "react";
-import type {GetChats} from "../types/types.ts";
+import type {GetChats} from "../../types/types.ts";
 import {Plus, X} from "lucide-react";
-import {ChatType} from "../queries/utils.ts";
-import Confirm from "./Confirm.tsx";
-import NavigationPanel from "./AppNavigationPanel.tsx";
-import {useQueryAuth} from "../queries/auth/queries.ts";
+import {ChatType} from "../../queries/utils.ts";
+import Confirm from "../../components/Confirm.tsx";
+import NavigationPanel from "../../components/AppNavigationPanel.tsx";
+import {useQueryAuth} from "../../queries/auth/queries.ts";
 
 function ChatsMenuInjector({children} : {children: ReactNode}) {
 	const navigate = useNavigate();

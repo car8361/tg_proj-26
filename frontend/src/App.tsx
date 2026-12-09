@@ -1,4 +1,4 @@
-import Header from "./components/Header.tsx";
+import Header from "./components/AppComponents/Header.tsx";
 import VerifyOverlay from "./components/VerifyOverlay.tsx";
 import {Route, Routes} from "react-router";
 import RedirectHome from "./routes/RedirectHome.tsx";
@@ -6,10 +6,10 @@ import Login from "./routes/Login.tsx";
 import Register from "./routes/Register.tsx";
 import Home from "./routes/Home.tsx";
 import NotFound from "./routes/NotFound.tsx";
-import Footer from "./components/Footer.tsx";
+import Footer from "./components/AppComponents/Footer.tsx";
 import {useQueryAuth} from "./queries/auth/queries.ts";
-import ChatMenuWrapper from "./components/ChatMenuWrapper.tsx";
-import {ChatsInjector, FriendsInjector, SettingsInjector} from "./components/RouteInjectors.tsx";
+import ChatMenuWrapper from "./routes/App/ChatMenuWrapper.tsx";
+import {ChatsInjector, FriendsInjector, SettingsInjector} from "./routes/App/RouteInjectors.tsx";
 import SocketProvider from "./SocketProvider.tsx";
 import Alert from "./Alert.tsx";
 

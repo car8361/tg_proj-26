@@ -10,6 +10,7 @@ import {NotVerified, SessionUID} from './auth.guard.js';
 import { SessionUserId } from '../common/decorators/session-user-id/session-user-id.decorator.js';
 import {EmailDto, UsernameDto} from './dto/auth.dto.js';
 import { $2faDto } from './dto/$2fa.dto.js';
+import {Throttle} from "@nestjs/throttler";
 
 @Controller('auth')
 export class AuthController {
@@ -17,6 +18,7 @@ export class AuthController {
     private readonly authService: AuthService,
   ) {}
 
+  @Throttle({default: {ttl: 60 * 1000 * 5, limit: 5}})
   @Post('register')
   @HttpCode(201)
   async register(@Body() body: RegisterDto, @Ip() ip: string, @Req() req: Request)  {
@@ -50,6 +52,7 @@ export class AuthController {
     return;
   }
 
+  @Throttle({default: {ttl: 30 * 1000, limit: 1}})
   @Post("resend")
   @UseGuards(SessionUID)
   @UseGuards(NotVerified)
@@ -73,6 +76,7 @@ export class AuthController {
     return {ok: true};
   }
 
+  @Throttle({default: {ttl: 5 * 1000 * 60, limit: 10}})
   @Patch('verify')
   @UseGuards(SessionUID)
   @UseGuards(NotVerified)
