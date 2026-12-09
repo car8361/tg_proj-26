@@ -1,10 +1,10 @@
 import {useMutation, useQuery} from "@tanstack/react-query"
 import {statusWithMessage} from "../utils.ts";
-import type { GetMe } from "../../types/types.ts";
+import type {MeData} from "./types.ts";
 
 export const useQueryMe = () => useQuery({
 	queryKey: ["me"],
-	queryFn: async (): Promise<GetMe> => {
+	queryFn: async (): Promise<MeData> => {
 		console.log("FETCHING /ME");
 		const res = await fetch("/api/me", {
 			method: "GET",
@@ -16,12 +16,6 @@ export const useQueryMe = () => useQuery({
 		return res.json();
 	}
 })
-
-interface postPicture {
-	url: string;
-}
-
-type formBody = { file: File };
 
 export const useMutationPicture = () => useMutation({
 	mutationFn: async (form: FormData) => {

@@ -1,10 +1,7 @@
 import {useEffect, useRef, useState} from "react";
 import ReCAPTCHA from "react-google-recaptcha"
-//6LcHp0IuAAAAAPPbryYDWYUg4wq7Bf06zWlju5ku
-import {useMutationRegister} from "../queries/auth/queries.ts";
-import {RegisterZod} from "../types/types.ts";
-import {type alertStructure, useAlert} from "../Alert.tsx";
-import {getTanstackAlerts} from "../utils/Alert.ts";
+import {RegisterBodyZod} from "../queries/auth/types.ts";
+import {useMutationRegister} from "../queries/auth/mutations.ts";
 
 function Login() {
     const [errMsg, setErrMsg] = useState("");
@@ -26,17 +23,13 @@ function Login() {
         return () => observer.disconnect();
     }, [])
 
-    const {setAlerts} = useAlert();
-    const onError = (alertBody: alertStructure) => {
-        setAlerts(v => [{header: alertBody.header, type: alertBody.type, description: alertBody.description}, ...v])
-    }
-    const registerMut = useMutationRegister(getTanstackAlerts);
+    const registerMut = useMutationRegister();
 
     const Register = (event: React.SubmitEvent<HTMLFormElement>) => {
         event.preventDefault();
         const userInputs = Object.fromEntries(new FormData(event.currentTarget));
         console.log("USER INPUTS: ", userInputs);
-        const result = RegisterZod.safeParse(userInputs);
+        const result = RegisterBodyZod.safeParse(userInputs);
         console.log("PARSING RESULT DATA: ", result.data);
         if (!result.success) {
             console.log("PARSING FAIL ", result.error);
@@ -165,20 +158,6 @@ function Login() {
             <a href="/login" className="transition-colors mt-1 text-digital-400 justify-end hover:text-digital-300">Already have an account?</a>
         </form>
     )
-
-    /*return (
-        <div className="flex flex-col m-auto p-4 w-full">
-            <form onSubmit={(e) => Register(e)} className="flex flex-col w-full max-w-lg mx-auto rounded-xl">
-                <Input name="username" id="username" label="Username" parameters="Must contain 3 - 64 allowed symbols" placeholder="username" type="text" errMsg={userErr} inputChanged={inputChanged} />
-                <Input name="email" id="email" label="E-mail" parameters="" placeholder="name@domain.com" type="email" errMsg={emailErr} inputChanged={inputChanged} />
-                <Input name="password" id="password" label="Password" parameters="Must containt 3 - 64 allowed characters, at least 1 letter, 1 number a 1 symbol" placeholder="●●●●●●●●" type="password" errMsg={passErr} inputChanged={inputChanged} />
-                <Input name="confirmPassword" id="confirmPassword" label="Password confirm" parameters="" placeholder="●●●●●●●●" type="password" errMsg={passConfErr} inputChanged={inputChanged}/>
-                <button id="button" type="submit" className="transition-colors bg-black mt-4 rounded-sm cursor-pointer text-white py-1 hover:bg-gray-800 text-2xl   ">Register</button>
-                <p className="self-center text-red-600 text-lg">{errMsg}</p>
-                <a href="/login" className="transition-colors mt-1 text-blue-500 justify-end hover:text-blue-300 text-2xl">Already have an account?</a>
-            </form>
-        </div>
-    )*/
 }
 
 export default Login;

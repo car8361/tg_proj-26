@@ -1,8 +1,4 @@
 import {
-	useMutationAddMembers, useMutationChat, useMutationChatPicture,
-	useMutationDeleteChat, useMutationDeleteMessage, useMutationPatchMessage,
-	useMutationSendMessage,
-	useMutationUpdChat,
 	useQueryChat,
 	useQueryChatMembers,
 	useQueryChatMessages, useQueryChats,
@@ -11,8 +7,6 @@ import {
 
 import {Check, Plus, UsersRound, X, ChevronDown, ChevronLeft, SendHorizonal, FaceSlightlySmilingPlus, Search, FaceSlightlySmiling, Leaf, Soup, Activity, TrainHighSpeed, LampDesk, Asterisk, Flag, Motorbike, Pencil, Trash} from "lucide-react";
 import {act, useEffect, useMemo, useRef, useState} from "react";
-import type {GetChatMembers, GetChatMessages, GetChats, GetFriends} from "../../../types/types.ts";
-import {ChatType} from "../../../queries/utils.ts";
 import {useNavigate, useParams, useSearchParams} from "react-router";
 import React from "react";
 import EmojisJSON from "../../../emojis.json";
@@ -28,9 +22,15 @@ import {
 	useInteractions,
 	useTransitionStatus, useTransitionStyles
 } from "@floating-ui/react";
-import NavigationPanel from "../../../components/AppNavigationPanel.tsx";
 import {useQueryAuth} from "../../../queries/auth/queries.ts";
 import {useQueryFriends} from "../../../queries/relations/queries.ts";
+import {
+	useMutationAddMembers, useMutationChat,
+	useMutationChatPicture, useMutationDeleteChat,
+	useMutationDeleteMessage,
+	useMutationPatchMessage, useMutationSendMessage, useMutationUpdChat
+} from "../../../queries/chats/mutations.ts";
+import type {ChatMembersData} from "../../../queries/chats/types.ts";
 
 export function Members({selectedChat, chatId, className} : {selectedChat: { name: string }, chatId: string | null, className?: string}) {
 	const [searchValue, setSearchValue] = useState("");
@@ -60,7 +60,7 @@ export function Members({selectedChat, chatId, className} : {selectedChat: { nam
 						   onChange={(e) => setSearchValue(e.currentTarget.value)}
 						   onKeyDown={(e) => {
 							   if (e.key === "Enter") {
-								   setMembersMap(v => v?.filter(v => v.display_name.includes(searchValue) || v.username.includes(searchValue) ))
+								   setMembersMap(v => v?.filter(m => m.display_name.includes(searchValue) || m.username.includes(searchValue) ))
 							   }
 						   }}
 						   className="outline-none px-2 truncate my-auto min-w-0 w-full"
@@ -156,7 +156,7 @@ export function Chat({selectedChat, chatId, className} : {selectedChat: { name: 
 	console.log("render");
 	const navigate = useNavigate();
 	const {data: md, isLoading: messagesLoading} = useQueryChatMessages(chatId);
-	const messages = md?.messages
+	const [messages, setMessages] = useState(md?.messages);
 
 	const [fastScrollVisible, setFastScrollVisible] = useState(false);
 
@@ -469,21 +469,6 @@ function ChatMessage({message, username} : {message: Message, username: string})
 	)
 }
 
-/*
- <button>
-							<Pencil className="hidden md:group-hover:flex size-10 group-hover:-translate-x-1 mr-5 cursor-pointer my-auto hover:rotate-10 transition-all duration-75"
-									onClick={() => {setEditing(true);}}
-							/>
-						</button>
-						<button>
-							<X className="hidden md:group-hover:flex size-10 group-hover:-translate-x-1 mr-5 cursor-pointer my-auto hover:rotate-10 transition-all duration-75"
-							   onClick={() => {
-								   setConfirmDeleteMessage(true)
-							   }}
-							/>
-						</button>
- */
-
 export function LoadingChat({loading, length, children} : {loading: boolean, length: number, children?: React.ReactNode}) {
 	return loading ? (
 		Array.from({length: length}).map((_, i) => (
@@ -499,12 +484,12 @@ function normalDate(date: string) {
 	return date.split('.')[0].replace(/-/g, ".").replace(/T/, " ");
 }
 
-function AddMemberDiv({chatId, chatMembers, setOpen} : {chatId: string | null, chatMembers: GetChatMembers | undefined, setOpen: React.Dispatch<React.SetStateAction<boolean>>}) {
+function AddMemberDiv({chatId, chatMembers, setOpen} : {chatId: string | null, chatMembers: ChatMembersData | undefined, setOpen: React.Dispatch<React.SetStateAction<boolean>>}) {
 	const [addToChatIds, setAddToChatIds] = useState<string[]>([]);
 	const addToChat = useMutationAddMembers();
 	const {data: userFriends} = useQueryFriends();
 
-	return  chatId ? (
+	return chatId ? (
 		<div className="absolute left-0 bottom-0 bg-black/70 w-[100vw] h-[100vh] z-100">
 			<div className="shadow-lg fixed left-[50%] top-[50%] translate-[-50%] flex flex-col border border-black rounded-xl bg-white w-[80%] max-w-[600px] aspect-2/3 overflow-hidden" onBlur={() => setOpen(false)}>
 				<X width="40" height="40" className="absolute top-2 right-2 cursor-pointer transition-all duration-150 hover:rotate-10" onClick={() => {setOpen(false)}}/>

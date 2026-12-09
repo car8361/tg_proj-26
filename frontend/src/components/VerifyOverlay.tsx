@@ -1,8 +1,9 @@
 import {useEffect, useState} from "react";
-import {useMutationLogout, useQueryAuth, useMutationResendCode, useMutationCode} from "../queries/auth/queries.ts";
+import {useQueryAuth} from "../queries/auth/queries.ts";
 import {queryClient} from "../queryClient.ts";
 import {useAlert} from "../Alert.tsx";
 import {getTanstackAlerts} from "../utils/Alert.ts";
+import {useMutationCode, useMutationLogout, useMutationResendCode} from "../queries/auth/mutations.ts";
 
 
 function VerifyOverlay() {

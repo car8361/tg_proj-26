@@ -1,4 +1,5 @@
-import {type alertStructure, useAlert} from "../Alert.tsx";
+import {type alertStructure} from "../Alert.tsx";
+import {AlertEnum} from "../utils/Alert.ts";
 
 export const statusWithMessage: Record<number, string> = {
 	400: "Bad Request",
@@ -35,16 +36,16 @@ export const KnownErrors: Record<number, string> = {
 	400: "Bad request"
 }
 
-export const KnownErrorExecutables: Record<number, alertStructure> = {
-	502: {header: "Bad gateway", type: "error", description: "A server error has occured, please retry in a bit"},
-	500: {header: "Internal server error", type: "error", description: "A server error has occured, please retry in a bit"},
-	429: {header: "Rate limit exceeded", type: "error", description: "You are making too many requests, retry in a bit"},
-	413: {header: "Payload too large", type: "error", description: "The maximum size of a field was exceeded"},
-	409: {header: "Conflict", type: "error", description: "Invalid data"},
-	404: {header: "Not found", type: "error", description: "Target not found"},
-	403: {header: "Forbidden", type: "error", description: "You are forbidden"},
-	401: {header: "Unauthorized", type: "error", description: "You are unauthorized"},
-	400: {header: "Bad request", type: "error", description: "An error occured"}
+export const KnownErrorAlerts: Record<number, alertStructure> = {
+	502: {header: "Bad gateway", type: AlertEnum.ERROR, description: "A server error has occured, please retry in a bit"},
+	500: {header: "Internal server error", type: AlertEnum.ERROR, description: "A server error has occured, please retry in a bit"},
+	429: {header: "Rate limit exceeded", type: AlertEnum.ERROR, description: "You are making too many requests, retry in a bit"},
+	413: {header: "Payload too large", type: AlertEnum.ERROR, description: "The maximum size of a field was exceeded"},
+	409: {header: "Conflict", type: AlertEnum.ERROR, description: "Invalid data"},
+	404: {header: "Not found", type: AlertEnum.ERROR, description: "Target not found"},
+	403: {header: "Forbidden", type: AlertEnum.ERROR, description: "You are forbidden"},
+	401: {header: "Unauthorized", type: AlertEnum.ERROR, description: "You are unauthorized"},
+	400: {header: "Bad request", type: AlertEnum.ERROR, description: "An error occured"}
 }
 
 //Not working - invalid hook call

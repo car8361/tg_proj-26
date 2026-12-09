@@ -1,12 +1,8 @@
 import {
-	useMutationDeleteFriend,
-	useMutationFriendRequest, useMutationInvitesAccept,
-	useMutationInvitesDelete,
 	useQueryFriends,
 	useQueryOutgoing,
 	useQueryPending,
 } from "../../../queries/relations/queries.ts";
-import { useMutationChat } from "../../../queries/chats/queries.ts";
 import React, {useEffect, useState} from "react";
 import { ChatType } from "../../../queries/utils.ts";
 import Confirm from "../../../components/Confirm.tsx";
@@ -33,10 +29,13 @@ import {
 	useInteractions,
 	useTransitionStatus, flip
 } from "@floating-ui/react";
-import type {GetPending} from "../../../types/types.ts";
-import type {UseQueryResult} from "@tanstack/react-query";
-import NavigationPanel from "../../../components/AppNavigationPanel.tsx";
 import {useNavigate} from "react-router";
+import {
+	useMutationDeleteFriend, useMutationFriendRequest,
+	useMutationInvitesAccept,
+	useMutationInvitesDelete
+} from "../../../queries/relations/mutations.ts";
+import {useMutationChat} from "../../../queries/chats/mutations.ts";
 
 function Friends() {
 	const navigate = useNavigate();

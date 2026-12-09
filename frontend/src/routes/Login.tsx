@@ -1,13 +1,7 @@
-import {useMutationLogin} from "../queries/auth/queries.ts";
-import {useContext, useState} from "react";
-import {type alertStructure, useAlert} from "../Alert.tsx";
-import { getTanstackAlerts} from "../utils/Alert.ts";
+import {useMutationLogin} from "../queries/auth/mutations.ts";
 
 function Login() {
-    const {setAlerts} = useAlert();
-
-    const [errMsg, setErrMsg] = useState("");
-    const loginMut = useMutationLogin(getTanstackAlerts());
+    const loginMut = useMutationLogin();
 
     function formSubmit(e: React.SubmitEvent<HTMLFormElement>) {
         e.preventDefault();
@@ -50,18 +44,5 @@ function Login() {
         </form>
     )
 }
-
-/*
-<h1>Login</h1>
-            <form onSubmit={(e) => { e.preventDefault(); const data = LoginZod.parse(Object.fromEntries(new FormData(e.target))); loginMut.mutate(data);}} className="flex flex-col w-full max-w-lg rounded-xl">
-                <Input name="identifier" id="identifier" label="Name or E-mail" parameters="" placeholder="username" type="text" errMsg=""/>
-                <Input name="password" id="password" label="Password" parameters="" placeholder="●●●●●●●●" type="password" errMsg=""/>
-                <button id="button" type="submit" className="transition-colors bg-black mt-4 rounded-sm cursor-pointer text-white py-1 hover:bg-gray-800 text-2xl">Login</button>
-                {errMsg && (
-                    <p className="text-red-500">{errMsg}</p>
-                )}
-                <a href="/register" className="transition-colors mt-1 text-blue-500 justify-end hover:text-blue-300 text-2xl">Don't have an account yet?</a>
-            </form>
- */
 
 export default Login;
