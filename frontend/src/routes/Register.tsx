@@ -142,7 +142,7 @@ function Login() {
             <div ref={wrapCaptchaRef} className="w-full" style={{height: captchaY * captchaScale}}>
                 <div style={{scale: captchaScale, transformOrigin: "0 0"}}>
                     <ReCAPTCHA
-                        sitekey="6LcHp0IuAAAAAPPbryYDWYUg4wq7Bf06zWlju5ku"
+                        sitekey={import.meta.env.VITE_RECAPTCHA_PUBLIC}
                         onChange={v => setCaptcha(v)}
                     ></ReCAPTCHA>
                 </div>

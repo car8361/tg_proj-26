@@ -1,17 +1,14 @@
 import {useEffect, useState} from "react";
 import {useQueryAuth} from "../queries/auth/queries.ts";
-import {queryClient} from "../queryClient.ts";
-import {useAlert} from "../Alert.tsx";
-import {getTanstackAlerts} from "../utils/Alert.ts";
 import {useMutationCode, useMutationLogout, useMutationResendCode} from "../queries/auth/mutations.ts";
 
 
 function VerifyOverlay() {
-	const Mut2Fa = useMutationCode(getTanstackAlerts);
+	const Mut2Fa = useMutationCode();
 	const MutLogout = useMutationLogout();
 
 	const { data } = useQueryAuth();
-	const resend = useMutationResendCode(getTanstackAlerts);
+	const resend = useMutationResendCode();
 
 	const [error, setError] = useState<string>("");
 	const [code, setCode] = useState("");

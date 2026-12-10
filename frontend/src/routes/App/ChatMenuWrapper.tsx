@@ -1,13 +1,13 @@
 import {useLocation, useNavigate, useSearchParams} from "react-router";
 import {useQueryChats} from "../../queries/chats/queries.ts";
 import React, {type ReactNode, useEffect, useMemo, useRef, useState} from "react";
-import type {GetChats} from "../../types/types.ts";
 import {Plus, X} from "lucide-react";
 import {ChatType} from "../../queries/utils.ts";
 import Confirm from "../../components/Confirm.tsx";
 import NavigationPanel from "../../components/AppNavigationPanel.tsx";
 import {useQueryAuth} from "../../queries/auth/queries.ts";
 import {useMutationChat, useMutationDeleteChat} from "../../queries/chats/mutations.ts";
+import type {ChatsData} from "../../queries/chats/types.ts";
 
 function ChatsMenuInjector({children} : {children: ReactNode}) {
 	const navigate = useNavigate();
@@ -42,7 +42,7 @@ function ChatsMenuInjector({children} : {children: ReactNode}) {
 
 export default ChatsMenuInjector;
 
-function ChatsMenu({chatsData, chatsLoading} : {chatsData: GetChats | undefined, chatsLoading: boolean}) {
+function ChatsMenu({chatsData, chatsLoading} : {chatsData: ChatsData | undefined, chatsLoading: boolean}) {
 	const navigate = useNavigate();
 
 	const createChat = useMutationChat();

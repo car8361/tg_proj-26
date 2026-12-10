@@ -1,15 +1,15 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import {useState} from "react";
 import {useNavigate, useSearchParams} from "react-router";
-import type { Types } from "../../types/types.ts";
 import { House, Webhook, MessageSquareMore } from "lucide-react";
 import {useFloating, autoUpdate, offset, shift} from '@floating-ui/react';
 import {useMutationDeleteAccount, useMutationLogout} from "../../queries/auth/mutations.ts";
+import type {AuthData} from "../../queries/auth/types.ts";
 
 function Header() {
 	const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
 
-	const { data } = useSuspenseQuery<Types>({
+	const { data } = useSuspenseQuery<AuthData>({
 		queryKey: ["auth"],
 		queryFn: async () => {
 			const res = await fetch ("/api/auth/me");
@@ -63,7 +63,7 @@ function Header() {
 function UserMenu({menuRef, style} : {menuRef: (node: HTMLElement | null) => void, style: React.CSSProperties}) {
 	const navigate = useNavigate();
 
-	const {data} = useSuspenseQuery<Types>({
+	const {data} = useSuspenseQuery<AuthData>({
 		queryKey: ["auth"],
 		queryFn: async () => {
 			const res = await fetch("/api/auth/me");
