@@ -155,11 +155,11 @@ export class ChatsController {
     return {success: true, privilage};
   }
 
-  @Patch("/:chatId/picture")
+  /*@Patch("/:chatId/picture")
   @HttpCode(200)
   async patchChatPicture(@Param("chatId", ParseBigintPipe) chatId: bigint) {
-    const {url, path} = await this.objectService.uploadImage("grouppicture/");
+    const {path} = await this.objectService.uploadImage("grouppicture/");
     await this.chatsService.changeImage(chatId, path);
     return {url: url};
-  }
+  }>*/
 }

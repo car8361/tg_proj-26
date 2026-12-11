@@ -1,10 +1,13 @@
-import {useMutationDisplayName, useQueryMe} from "../../../queries/me/queries.ts";
-import NavigationPanel from "../../../components/AppNavigationPanel.tsx";
-import {ChevronLeft, Search, User} from "lucide-react";
+import {useMutationDisplayName, useMutationPicture, useQueryMe} from "../../../queries/me/queries.ts";
+import {ChevronLeft, Search, User, X, Check} from "lucide-react";
 import React, {useEffect, useRef, useState} from "react";
 import {useNavigate} from "react-router";
+import type {MeData} from "../../../queries/me/types.ts";
+import {getTanstackAlerts} from "../../../utils/Alert.ts";
 
 export function Settings() {
+	const [activeChanges, setActiveChanges] = useState<string[]>([]);
+
 	const navigate = useNavigate();
 	const {data: meData, isLoading: meLoading} = useQueryMe();
 	const displaySet = useRef(false);
@@ -55,8 +58,8 @@ export function Settings() {
 					<div className="flex flex-1 flex-col items-start lg:flex-row w-[90%] mx-auto mt-5 gap-5 h-auto min-w-0">
 						<h1 className="text-3xl border-l border-l-8 border-l-blue-500 h-fit pl-4">Profile</h1>
 						<div className="flex flex-row w-full min-w-0">
-							<img src={meData?.picture} className="aspect-square rounded-full h-25 lg:h-50 p-2" />
-							<div className="flex flex-1 flex-col my-auto min-w-0">
+							<ProfileChanger meData={meData} />
+							<div className="flex flex-1 flex-col mt-5 min-w-0">
 								{displayError && (
 									<p className="text-gray-500">Error occured</p>
 								)}
@@ -88,6 +91,95 @@ function Spinner({className} : {className?: string}) {
 		border border-gray-300 animate-spin
 		border-t-blue-500 ${className}
 		`}/>
+	)
+}
+
+function ProfileChanger({meData}: {meData: MeData | undefined}) {
+	const saveImage = useMutationPicture();
+
+	const [image, setImage] = useState<File>();
+	const [imageX, setImageX] = useState<number>(0);
+	const [imageY, setImageY] = useState<number>(0);
+	const uploadImage = () => {
+		const imageInput = document.createElement("input");
+		imageInput.id = "IMAGE_INPUT"
+		const remove = () => document.getElementById("IMAGE_INPUT")?.remove();
+		imageInput.type = "file";
+		imageInput.accept = "image/*";
+		imageInput.onchange = async (e) => {
+			if (!imageInput?.files || !(imageInput?.files[0] instanceof File)) {
+				return remove();
+			}
+			setImage(imageInput.files[0]);
+			const bitmap = await createImageBitmap(imageInput.files[0]);
+			setImageX(bitmap.width);
+			setImageY(bitmap.height);
+			console.log(imageInput.files[0]);
+			return remove();
+		}
+		imageInput.oncancel = (e) => {
+			return remove();
+		};
+		imageInput.click();
+	}
+
+	const discardChange = () => {
+		setImage(undefined);
+	}
+
+	const saveChange = () => {
+		if (!image) return;
+		const bitmap = createImageBitmap(image);
+		var canvas = document.createElement("canvas"),
+			max_size = 1024,
+			width = 512,
+			height = 512;
+		saveImage.mutate(image);
+		setImage(undefined);
+	}
+
+	const mouseDown = useRef(false);
+	const imageRef = useRef<HTMLImageElement>(null);
+
+	useEffect(() => {
+		if (!image || !imageRef.current) return;
+
+	}, [image])
+
+	return (
+		<>
+			<div>
+				<img src={image ? URL.createObjectURL(image) : meData?.picture} className="aspect-square rounded-full h-25 lg:h-50 p-2 cursor-pointer hover:opacity-75"
+					 onClick={uploadImage}
+				/>
+				{image && (
+					<div className="flex flex-row justify-evenly">
+						<button className="bg-red-500 text-white" onClick={discardChange}><X/></button>
+						<button className="bg-green-500 text-white"><Check /></button>
+					</div>
+				)}
+			</div>
+			{image && (
+				<div className="fixed flex flex-col w-full h-full bg-black/70 top-0 left-0">
+					<p className="mx-auto text-white font-bold">Drag and drop</p>
+					<div>
+						<img src={URL.createObjectURL(image)} style={{width: imageX, height: imageY}}
+							 onMouseDown={() => mouseDown.current = true}
+							 onMouseUp={() => mouseDown.current = false}
+							 ref={imageRef}
+						/>
+						<div className="fixed top-1/2 left-1/2 border-4 border-white rounded-full  w-80 aspect-square -translate-1/2">
+
+						</div>
+					</div>
+					<div className="fixed bottom-5 right-5 border border-black border-1 h-[20vh]">
+						<div className="bg-white w-10 aspect-square rounded-full">
+
+						</div>
+					</div>
+				</div>
+			)}
+		</>
 	)
 }
 

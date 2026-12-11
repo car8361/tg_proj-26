@@ -1,6 +1,7 @@
 import {useMutation, useQuery} from "@tanstack/react-query"
-import {statusWithMessage} from "../utils.ts";
+import {KnownErrorAlerts, statusWithMessage} from "../utils.ts";
 import type {MeData} from "./types.ts";
+import {AlertEnum, getTanstackAlerts} from "../../utils/Alert.ts";
 
 export const useQueryMe = () => useQuery<MeData>({
 		queryKey: ["me"],
@@ -14,50 +15,29 @@ export const useQueryMe = () => useQuery<MeData>({
 		}
 	})
 
-export const useMutationPicture = () => useMutation({
-	mutationFn: async (form: FormData) => {
-		const value = form.get("file");
-		const file = value instanceof File ? value : null;
-		if (file === null) {
-			throw new Error("Missing file")
-		}
+export const useMutationPicture = () => {
+	const Alert = getTanstackAlerts();
+	return useMutation({
+		mutationFn: async (file: File | undefined) => {
+			if (!file || !(file instanceof File)) {
+				return Alert("Error uploading image", AlertEnum.ERROR, "Missing")
+			}
 
-		const resPicture = await fetch("/api/me/picture", {
-			method: "POST",
-			credentials: "include",
-		});
+			const nestRes = await fetch("/api/me/picture", {
+				method: "POST",
+				credentials: "include",
+			});
 
-		if (!resPicture.ok) {
-			throw new Error(statusWithMessage[resPicture.status] ?? "Failed to fetch data");
-		}
-
-		console.log("PRE JSON")
-
-		const data = await resPicture.json()
-		console.log("AFTER")
-
-		const url = data.url;
-
-		console.log("URL: ", url);
-		if (file === null) {
-			console.log("FILE IS NULL")
-			throw new Error();
-		}
-		console.log(url);
-		const resCf = await fetch(url, {
-			method: "PUT",
-			headers: {"Content-Type": file.type},
-			body: file,
-		})
-
-		if (!resCf.ok) {
-			throw new Error(statusWithMessage[resPicture.status] ?? "Failed to fetch data");
-		}
-	},
-	onSuccess: async (res, form) => {
-		location.reload();
-	}
-})
+			if (!nestRes.ok) {
+				const v = KnownErrorAlerts[nestRes.status];
+				if (v) {
+					return Alert(v.header, v.type, v.description);
+				}
+				return Alert("Upload error", AlertEnum.ERROR, "Unknown error occured");
+			}
+		},
+	})
+}
 
 export const useMutationDisplayName = () => useMutation({
 	mutationFn: async ({display_name, description} : {display_name: string, description: string}) => {
