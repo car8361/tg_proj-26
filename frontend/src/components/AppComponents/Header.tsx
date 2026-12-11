@@ -5,18 +5,12 @@ import { House, Webhook, MessageSquareMore } from "lucide-react";
 import {useFloating, autoUpdate, offset, shift} from '@floating-ui/react';
 import {useMutationDeleteAccount, useMutationLogout} from "../../queries/auth/mutations.ts";
 import type {AuthData} from "../../queries/auth/types.ts";
+import {useQueryAuth} from "../../queries/auth/queries.ts";
 
 function Header() {
 	const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
 
-	const { data } = useSuspenseQuery<AuthData>({
-		queryKey: ["auth"],
-		queryFn: async () => {
-			const res = await fetch ("/api/auth/me");
-			if (!res.ok) { throw new Error("Failed to fetch user data"); }
-			return res.json();
-		}
-	});
+	const { data } = useQueryAuth();
 
 	const {refs, floatingStyles} = useFloating({
 		whileElementsMounted: autoUpdate,
@@ -44,7 +38,7 @@ function Header() {
 				<a href="/api" className="p-2 transition-all duration-150 hover:text-digital-100 cursor-pointer hover:translate-x-2 shrink-0">
 					<Webhook className="lg:size-10" />
 				</a>
-				{data.userId && (
+				{data?.userId && (
 					<a href="/chats" className="p-2 transition-all duration-150 hover:text-digital-100 cursor-pointer hover:translate-x-2 shrink-0">
 						<MessageSquareMore className="lg:size-10" />
 					</a>
@@ -53,26 +47,15 @@ function Header() {
 			<div className="relative mr-2 lg:mr-8 min-w-0">
 				<button ref={refs.setReference} className="my-auto cursor-pointer font-bold max-w-full" onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}><p className={"truncate my-auto"}>{data?.username ?? "Guest"}</p></button>
 				{isUserMenuOpen && (
-					<UserMenu menuRef={refs.setFloating} style={floatingStyles} />
+					<UserMenu menuRef={refs.setFloating} style={floatingStyles} authData={data} />
 				)}
 			</div>
 		</header>
 	)
 }
 
-function UserMenu({menuRef, style} : {menuRef: (node: HTMLElement | null) => void, style: React.CSSProperties}) {
+function UserMenu({menuRef, style, authData} : {menuRef: (node: HTMLElement | null) => void, style: React.CSSProperties, authData: AuthData | undefined}) {
 	const navigate = useNavigate();
-
-	const {data} = useSuspenseQuery<AuthData>({
-		queryKey: ["auth"],
-		queryFn: async () => {
-			const res = await fetch("/api/auth/me");
-			if (!res.ok) {
-				throw new Error("Failed to fetch user data");
-			}
-			return res.json();
-		}
-	});
 
 	const logoutMut = useMutationLogout();
 	const deleteMut = useMutationDeleteAccount();
@@ -88,7 +71,7 @@ function UserMenu({menuRef, style} : {menuRef: (node: HTMLElement | null) => voi
 
 	return (
 		<ol ref={menuRef} style={style} className="bg-white p-1 absolute flex flex-col z-50 gap-1  rounded-2xl border text-center">
-			{data.userId ?
+			{authData?.userId ?
 				(Object.entries(loggedInButtons).map(([name, func]) => <Button name={name} func={func}></Button>))
 				:
 				(Object.entries(loggedOutButtons).map(([name, func]) => <Button name={name} func={func}></Button>))

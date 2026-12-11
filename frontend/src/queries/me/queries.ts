@@ -2,20 +2,17 @@ import {useMutation, useQuery} from "@tanstack/react-query"
 import {statusWithMessage} from "../utils.ts";
 import type {MeData} from "./types.ts";
 
-export const useQueryMe = () => useQuery({
-	queryKey: ["me"],
-	queryFn: async (): Promise<MeData> => {
-		console.log("FETCHING /ME");
-		const res = await fetch("/api/me", {
-			method: "GET",
-			credentials: "include",
-		});
-		if (!res.ok) {
-			throw new Error(statusWithMessage[res.status] ?? "Failed to fetch data");
+export const useQueryMe = () => useQuery<MeData>({
+		queryKey: ["me"],
+		queryFn: async (): Promise<MeData> => {
+			console.log("FETCHING /ME");
+			const res = await fetch("/api/me", {
+				method: "GET",
+				credentials: "include",
+			});
+			return res.json();
 		}
-		return res.json();
-	}
-})
+	})
 
 export const useMutationPicture = () => useMutation({
 	mutationFn: async (form: FormData) => {
