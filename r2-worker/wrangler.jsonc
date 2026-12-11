@@ -11,18 +11,27 @@
 		"enabled": true
 	},
 	"upload_source_maps": true,
+	"r2_buckets": [
+		{
+			"binding": "BUCKET",
+			"bucket_name": "social-media"
+		}
+	],
 	"queues": {
 		"consumers": [
 			{
 				"queue": "r2-queue"
 			}
 		]
+	},
+	"images": {
+		"binding": "IMAGES"
 	}
 
-/**
- * Smart Placement
- * https://developers.cloudflare.com/workers/configuration/smart-placement/#smart-placement
- */
+	/**
+     * Smart Placement
+     * https://developers.cloudflare.com/workers/configuration/smart-placement/#smart-placement
+     */
 	// "placement": {  "mode": "smart" }
 	/**
 	 * Bindings

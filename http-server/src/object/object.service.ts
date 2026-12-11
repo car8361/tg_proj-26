@@ -28,12 +28,12 @@ export class ObjectService {
 			responseChecksumValidation: "WHEN_REQUIRED"
 		})
 	}
-	async uploadImage(path: string) {
-		const ruid = randomUUID();
+	async uploadImage(prefix: string) {
 		const url = await getSignedUrl(this.S3Client, new PutObjectCommand({
 			Bucket: `social-media`,
-			Key: `${path}${ruid}`,
+			Key: `${prefix}`,
+			ContentLength: Number(process.env.CLOUDFLARE_UPLOAD_MAX_MB) * 1024 * 1024
 		}))
-		return { url: url, path: `https://bucket.dnck.dev/${path}${ruid}`};
+		return url;
 	}
 }

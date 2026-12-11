@@ -24,9 +24,8 @@ export class MeController {
 
   @Post("/picture")
   async uploadMe(@SessionUserId() userId: bigint) {
-    const {url, path} = await this.objectService.uploadImage("pfp/");
-    await this.meService.savePicture(userId, path);
-    return JSON.stringify({url: url});
+    const url = await this.objectService.uploadImage(`uid:${userId}`);
+    return JSON.stringify({url});
   }
 
   @Delete()
