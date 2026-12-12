@@ -184,7 +184,7 @@ function ProfileChanger({meData}: {meData: MeData | undefined}) {
 							 }}
 							 onPointerMove={(e) => {
 								 e.preventDefault();
-								if (!mouseDown) return;
+								if (!mouseDown.current) return;
 								setImagePos({x: e.clientX - mouseDownPosition.current.x + startImagePos.current.x, y: e.clientY - mouseDownPosition.current.y + startImagePos.current.y});
 							 }}
 							 ref={imageRef}
@@ -193,14 +193,62 @@ function ProfileChanger({meData}: {meData: MeData | undefined}) {
 
 						</div>
 					</div>
-					<div className="fixed bottom-5 right-5 border border-black border-1 h-[20vh]">
-						<div className="nbg-white w-10 aspect-square rounded-full">
-
-						</div>
-					</div>
+					<Scale height={200} />
 				</div>
 			)}
 		</>
+	)
+}
+
+function Scale({height} : {height: number}) {
+	const mouseDown = useRef(false);
+	const startY = useRef(0); //start of cursor Y
+	const [sliderYStart, setSliderYStart] = useState(0);
+	const [sliderY, setSliderY] = useState(height/2); //slider Y position
+	const scaleRef = useRef<HTMLDivElement>(null);
+	return (
+		<div className={`fixed bottom-5 right-5 border border-black border-1`}
+			style={{height: `${height}px`}}
+		>
+			<div draggable={false} className="absolute bg-white w-5 aspect-square rounded-full top-0 left-0 cursor-pointer -translate-x-1/2"
+				 style={{
+					 transform: `translateY(${sliderY}px)`,
+				 }}
+			     onPointerDown={(e) => {
+					 if (mouseDown.current) return;
+					 console.log("SETTING TRUE");
+					 document.body.style.cursor = "grabbing";
+					 mouseDown.current = true;
+					 startY.current = e.clientY;
+					 setSliderYStart(sliderY);
+					 e.currentTarget.setPointerCapture(e.pointerId);
+				 }}
+				 onPointerUp={(e) => {
+					 if (!mouseDown.current) return;
+					 console.log("UNSETTING TRUE");
+					 document.body.style.cursor = "";
+					 mouseDown.current = false;
+				 }}
+				 onPointerMove={(e) => {
+					 if (!mouseDown.current || !scaleRef.current) return;
+					 console.log("MOVING");
+					 const change = e.clientY - startY.current;
+					 console.log("CHANGE IS: ", change);
+					 console.log("NEWPOS: ", sliderY + change, "SLIDER Y", sliderY);
+					 const rect = scaleRef.current.getBoundingClientRect();
+					 let newPos = sliderYStart + change;
+					 if (newPos > (rect.bottom - rect.top)) {
+						 return setSliderY(rect.bottom - rect.top);
+					 }
+					 if (newPos < 0) {
+						 return setSliderY(0);
+					 }
+
+					 setSliderY(newPos);
+				 }}
+			/>
+			<div className="bg-black border border-black h-full rounded-full" ref={scaleRef}/>
+		</div>
 	)
 }
 
