@@ -143,6 +143,8 @@ function ProfileChanger({meData}: {meData: MeData | undefined}) {
 	const [imagePos, setImagePos] = useState<{ x: number, y: number }>({x: 0,y: 0});
 	const startImagePos = useRef<{ x: number, y: number }>({x: 0,y: 0});
 	const mouseDownPosition = useRef<{ x: number, y: number }>({x: 0,y: 0});
+	
+	const [scale, setScale] = useState(1);
 
 	return (
 		<>
@@ -158,10 +160,11 @@ function ProfileChanger({meData}: {meData: MeData | undefined}) {
 				)}
 			</div>
 			{image && (
-				<div className="fixed flex flex-col w-full h-full bg-black/70 top-0 left-0">
+				<div className="z-99 fixed flex flex-col w-full h-full bg-black top-0 left-0">
 					<p className="mx-auto text-white font-bold">Drag and drop</p>
 					<div>
-						<img src={URL.createObjectURL(image)} draggable={false} className="overflow-hidden max-w-none select-none" style={{width: imageX, height: imageY, transform: `translate(${imagePos.x}px, ${imagePos.y}px)`}}
+						<img src={URL.createObjectURL(image)} draggable={false} className="overflow-hidden max-w-none select-none"
+							 style={{width: imageX, height: imageY, transform: `translate(${imagePos.x}px, ${imagePos.y}px)`, scale: scale}}
 							 onPointerDown={(e) => {
 								 console.log("DOWN");
 								 if (mouseDown.current) return;
@@ -189,30 +192,37 @@ function ProfileChanger({meData}: {meData: MeData | undefined}) {
 							 }}
 							 ref={imageRef}
 						/>
-						<div className="fixed top-1/2 left-1/2 border-4 border-white rounded-full  w-80 aspect-square -translate-1/2">
+						<div className="pointer-events-none fixed top-1/2 left-1/2 border-4 border-white rounded-full  w-80 aspect-square -translate-1/2 shadow-[0_0_0_9999px_rgba(0,0,0,0.5)]">
 
 						</div>
 					</div>
-					<Scale height={200} />
+					<input type="range" min={0.5} max={2} step={0.01} value={scale} onChange={(e) => setScale(Number(e.currentTarget.value))}
+						className="fixed right-5 bottom-5 [writing-mode:vertical-lr] [direction:rtl]"
+					/>
 				</div>
 			)}
 		</>
 	)
 }
 
-function Scale({height} : {height: number}) {
+function Scale({height, setScale} : {height: number, setScale: React.Dispatch<React.SetStateAction<number>>}) {
+	const maxValue = 2;
+	const midValue = 1;
+	const minValue = 0.5;
+	const dotHeight = 20;
 	const mouseDown = useRef(false);
 	const startY = useRef(0); //start of cursor Y
-	const [sliderYStart, setSliderYStart] = useState(0);
+	const [sliderYStart, setSliderYStart] = useState(1/2 * height);
 	const [sliderY, setSliderY] = useState(height/2); //slider Y position
 	const scaleRef = useRef<HTMLDivElement>(null);
 	return (
 		<div className={`fixed bottom-5 right-5 border border-black border-1`}
 			style={{height: `${height}px`}}
 		>
-			<div draggable={false} className="absolute bg-white w-5 aspect-square rounded-full top-0 left-0 cursor-pointer -translate-x-1/2"
+			<div draggable={false} className="absolute bg-white aspect-square rounded-full top-0 left-0 cursor-pointer -translate-x-1/2"
 				 style={{
-					 transform: `translateY(${sliderY}px)`,
+					 transform: `translateY(${sliderY - dotHeight/2}px)`,
+					 height: `${dotHeight}px`
 				 }}
 			     onPointerDown={(e) => {
 					 if (mouseDown.current) return;
@@ -243,7 +253,15 @@ function Scale({height} : {height: number}) {
 					 if (newPos < 0) {
 						 return setSliderY(0);
 					 }
-
+					 if (newPos <= height/2) {
+						 const nh = height / 2;
+						 const diff = maxValue - midValue;
+						 setScale(midValue + (diff * (newPos / nh)))
+					 } else {
+						 const nh = height / 2;
+						 const diff = midValue - minValue;
+						 setScale(midValue - (diff * (newPos / nh)))
+					 }
 					 setSliderY(newPos);
 				 }}
 			/>
