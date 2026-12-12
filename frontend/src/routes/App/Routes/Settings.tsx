@@ -140,11 +140,9 @@ function ProfileChanger({meData}: {meData: MeData | undefined}) {
 
 	const mouseDown = useRef(false);
 	const imageRef = useRef<HTMLImageElement>(null);
-
-	useEffect(() => {
-		if (!image || !imageRef.current) return;
-
-	}, [image])
+	const [imagePos, setImagePos] = useState<{ x: number, y: number }>({x: 0,y: 0});
+	const startImagePos = useRef<{ x: number, y: number }>({x: 0,y: 0});
+	const mouseDownPosition = useRef<{ x: number, y: number }>({x: 0,y: 0});
 
 	return (
 		<>
@@ -163,9 +161,32 @@ function ProfileChanger({meData}: {meData: MeData | undefined}) {
 				<div className="fixed flex flex-col w-full h-full bg-black/70 top-0 left-0">
 					<p className="mx-auto text-white font-bold">Drag and drop</p>
 					<div>
-						<img src={URL.createObjectURL(image)} style={{width: imageX, height: imageY}}
-							 onMouseDown={() => mouseDown.current = true}
-							 onMouseUp={() => mouseDown.current = false}
+						<img src={URL.createObjectURL(image)} draggable={false} className="overflow-hidden max-w-none select-none" style={{width: imageX, height: imageY, transform: `translate(${imagePos.x}px, ${imagePos.y}px)`}}
+							 onPointerDown={(e) => {
+								 console.log("DOWN");
+								 if (mouseDown.current) return;
+								 console.log("DOWN RLLY")
+								 e.preventDefault();
+								 document.body.style.cursor = "grabbing";
+								 startImagePos.current = imagePos;
+								 mouseDownPosition.current = ({x: e.clientX, y: e.clientY});
+								 mouseDown.current = true;
+								 e.currentTarget.setPointerCapture(e.pointerId);
+							 }}
+							 onPointerUp={(e) => {
+								 console.log("UP")
+								 if (!mouseDown.current) return;
+								 console.log("UP RLLY")
+								 startImagePos.current = {x: 0, y: 0};
+								 e.preventDefault();
+								 document.body.style.cursor = "";
+								 mouseDown.current = false;
+							 }}
+							 onPointerMove={(e) => {
+								 e.preventDefault();
+								if (!mouseDown) return;
+								setImagePos({x: e.clientX - mouseDownPosition.current.x + startImagePos.current.x, y: e.clientY - mouseDownPosition.current.y + startImagePos.current.y});
+							 }}
 							 ref={imageRef}
 						/>
 						<div className="fixed top-1/2 left-1/2 border-4 border-white rounded-full  w-80 aspect-square -translate-1/2">
@@ -173,7 +194,7 @@ function ProfileChanger({meData}: {meData: MeData | undefined}) {
 						</div>
 					</div>
 					<div className="fixed bottom-5 right-5 border border-black border-1 h-[20vh]">
-						<div className="bg-white w-10 aspect-square rounded-full">
+						<div className="nbg-white w-10 aspect-square rounded-full">
 
 						</div>
 					</div>
