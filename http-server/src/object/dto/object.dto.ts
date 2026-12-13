@@ -1,3 +1,5 @@
+import {IsString} from "class-validator";
+
 export const allowedExtensions = ["png", "jpg", "jpeg"];
 
 export const allowedExtensionsContentType: Record <string, string> = {
@@ -7,3 +9,8 @@ export const allowedExtensionsContentType: Record <string, string> = {
 };
 
 export type AllowedExtensionsInterface = "png" | "jpg" | "jpeg";
+
+export class ConfirmUploadDto {
+	@IsString()
+	key: string;
+}

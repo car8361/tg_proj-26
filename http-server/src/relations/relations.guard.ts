@@ -1,4 +1,4 @@
-import {CanActivate, ExecutionContext} from "@nestjs/common"
+import {CanActivate, ExecutionContext, Injectable} from "@nestjs/common"
 import {PrismaService} from "../prisma/prisma.service.js";
 import {Reflector} from "@nestjs/core";
 
@@ -12,6 +12,7 @@ import {Reflector} from "@nestjs/core";
  */
 export const InviteRoles = Reflector.createDecorator<string>();
 
+@Injectable()
 export class HasInvitePermissions implements CanActivate {
 	constructor(private readonly conn: PrismaService, private readonly reflector: Reflector) {}
 

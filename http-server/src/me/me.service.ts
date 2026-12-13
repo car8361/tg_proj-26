@@ -38,13 +38,6 @@ export class MeService {
 		return;
 	}
 
-	async savePicture(userId: bigint, path: string) {
-		await this.conn.user.update({
-			where: { id: userId },
-			data: { picture: path },
-		})
-	}
-
 	async deleteUser(id: bigint) {
 		try {
 			await this.conn.user.delete({
