@@ -3,7 +3,7 @@ import {useQueryAuth} from "./queries/auth/queries.ts";
 import {type ReactNode, useEffect} from "react";
 import {queryClient} from "./queryClient.ts";
 
-const socket = io("localhost:3000", {
+const socket = io({
 	autoConnect: false,
 	withCredentials: true,
 });
