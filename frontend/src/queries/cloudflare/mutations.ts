@@ -12,6 +12,7 @@ export const useMutationImageCloudflare = () => {
 				body: file
 			});
 			if (!res.ok) {
+				console.log(res);
 				return Alert("Something went wrong", AlertEnum.ERROR, "Please try again in a moment.")
 			}
 			Alert("Success", AlertEnum.INFO, "Your new profile picture will appear soon");

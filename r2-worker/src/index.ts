@@ -28,6 +28,12 @@ export const R2EventSchema = z.object({
 		.optional(),
 });
 
+const prefixDestinationRecord: Record<string, string> = {
+	"uid": "pfp/",
+	"cid": "grouppicture/",
+	"mid": ""
+}
+
 export type R2EventType = z.infer<typeof R2EventSchema>;
 
 const allowedImagesTypes = new Set(["image/png", "image/jpeg"]);
@@ -67,11 +73,22 @@ export default {
 				console.log("Invalid file type (magic bytes)");
 				return message.ack()
 			}
-			fetch("https://dnck.dev/api/objects", {
-				method: "PUT",
+			const destination = prefixDestinationRecord[t] + id;
+			console.log(file.key, file.size, file.httpMetadata?.contentType)
+			const transformed = await (await env.IMAGES.input(new Blob([buffer]).stream()).transform({
+				width: 512,
+				height: 512,
+				fit: "cover"
+			}).output({format: "image/png"})).response().arrayBuffer();
+			const f = await env.BUCKET.get(destination);
+			if (f) await env.BUCKET.delete(destination);
+			await env.BUCKET.put(destination, transformed);
+			await env.BUCKET.delete(key);
+			fetch(`https://${env.DESTINATION_DOMAIN}.dnck.dev/api/objects/`, {
+				method: "PATCH",
 				headers: {"Authorization": String(env.CLOUDFLARE_WORKER_SECRET)},
-				body: JSON.stringify({type: t, id: id}),
+				body: JSON.stringify({key: destination}),
 			})
-		})
+		}
 	}
 } satisfies ExportedHandler<Env>;

@@ -161,7 +161,7 @@ function ProfileChanger({meData}: {meData: MeData | undefined}) {
 		);
 		canvas.toBlob(async (b) => {
 			if (!b) return;
-			const presigned = await imageMut.mutateAsync();
+			const presigned = await imageMut.mutateAsync(b.size);
 			await cloudflareMut.mutateAsync({presigned: presigned, file: b});
 		}, "image/png", 1);
 	}

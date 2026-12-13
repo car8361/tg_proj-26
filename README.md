@@ -22,7 +22,7 @@
 <ol>
     <li>Navigate to <ins>/example.env</ins>, create <ins>/.env</ins> and fill in the values</li>
 </ol>
-<h3>Cloudflare (soon to be released) - not done</h3>
+<h3>Cloudflare worker (soon to be released) - Not in this version</h3>
 
 
 <h2 style="text-align: center;">How to use</h2>
@@ -62,6 +62,12 @@
 
 
 <h2 style="text-align: center;">Terra weeks</h2>
+
+W8
+- Alerts update + fixation
+- Better authentication logic, captcha
+- Currently working on image uploads
+- And more (checkout the devlogs)
 
 W7
 - More UI changes (like alerts)

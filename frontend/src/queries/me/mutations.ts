@@ -5,12 +5,14 @@ import {KnownErrorAlerts} from "../utils.ts";
 export const useMutationPicture = () => {
 	const Alert = getTanstackAlerts();
 	return useMutation({
-		mutationFn: async () => {
+		mutationFn: async (length: number) => {
 			const nestRes = await fetch("/api/me/picture", {
-				method: "POST",
+				method: "PATCH",
 				credentials: "include",
+				headers: {"Content-Type": "application/json"},
+				body: JSON.stringify({length})
 			});
-
+			console.log("NEST REQ: ", nestRes);
 			if (!nestRes.ok) {
 				const v = KnownErrorAlerts[nestRes.status];
 				if (v) {

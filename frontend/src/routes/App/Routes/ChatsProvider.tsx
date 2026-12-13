@@ -202,7 +202,9 @@ export function Chat({selectedChat, chatId, className} : {selectedChat: { name: 
 	const initScroll = useRef(false);
 
 	useEffect(() => {
+		console.log("RRRRRR: ", String(messages && messages.length > 0) + " " + messages + " " + messages?.length);
 		if (messagesLoading) return;
+		setMessages(md?.messages);
 		if (!initScroll.current) {inputRef.current?.scrollIntoView({ behavior: "instant" }); setFastScrollVisible(false); initScroll.current = false;}
 	}, [messages, messagesLoading]);
 

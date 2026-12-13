@@ -10,7 +10,7 @@ function Login() {
     const [passErr, setPassErr] = useState("");
     const [passConfErr, setPassConfErr] = useState("");
     const wrapCaptchaRef = useRef<HTMLDivElement>(null);
-    const [captcha, setCaptcha] = useState<string | null>();
+    const captcha = useRef<string | null>(null);
     const [captchaScale, setCaptchaScale] = useState<number>(1);
     const captchaX = 304;
     const captchaY = 78;
@@ -29,13 +29,13 @@ function Login() {
         event.preventDefault();
         const userInputs = Object.fromEntries(new FormData(event.currentTarget));
         console.log("USER INPUTS: ", userInputs);
-        const result = RegisterBodyZod.safeParse(userInputs);
+        const result = RegisterBodyZod.safeParse({...userInputs, captchaToken: String(captcha.current)});
         console.log("PARSING RESULT DATA: ", result.data);
         if (!result.success) {
             console.log("PARSING FAIL ", result.error);
             return setErrMsg(result.error.issues[0].message);
         }
-        registerMut.mutate({...result.data, captchaToken: String(captcha)});
+        registerMut.mutate(result.data);
     }
 
     const timeout = useRef<number>(undefined);
@@ -143,7 +143,7 @@ function Login() {
                 <div style={{scale: captchaScale, transformOrigin: "0 0"}}>
                     <ReCAPTCHA
                         sitekey={import.meta.env.VITE_RECAPTCHA_PUBLIC}
-                        onChange={v => setCaptcha(v)}
+                        onChange={v => captcha.current = v}
                     ></ReCAPTCHA>
                 </div>
             </div>
