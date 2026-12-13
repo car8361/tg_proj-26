@@ -1,9 +1,11 @@
-import {useMutationDisplayName, useMutationPicture, useQueryMe} from "../../../queries/me/queries.ts";
+import {useMutationDisplayName, useQueryMe} from "../../../queries/me/queries.ts";
 import {ChevronLeft, Search, User, X, Check} from "lucide-react";
 import React, {useEffect, useRef, useState} from "react";
 import {useNavigate} from "react-router";
 import type {MeData} from "../../../queries/me/types.ts";
 import {getTanstackAlerts} from "../../../utils/Alert.ts";
+import {useMutationPicture} from "../../../queries/me/mutations.ts";
+import {useMutationImageCloudflare} from "../../../queries/cloudflare/mutations.ts";
 
 export function Settings() {
 	const [activeChanges, setActiveChanges] = useState<string[]>([]);
@@ -95,8 +97,6 @@ function Spinner({className} : {className?: string}) {
 }
 
 function ProfileChanger({meData}: {meData: MeData | undefined}) {
-	const saveImage = useMutationPicture();
-
 	const [image, setImage] = useState<File>();
 	const [imageX, setImageX] = useState<number>(0);
 	const [imageY, setImageY] = useState<number>(0);
@@ -127,24 +127,48 @@ function ProfileChanger({meData}: {meData: MeData | undefined}) {
 		setImage(undefined);
 	}
 
-	const saveChange = () => {
-		if (!image) return;
-		const bitmap = createImageBitmap(image);
-		var canvas = document.createElement("canvas"),
-			max_size = 1024,
-			width = 512,
-			height = 512;
-		saveImage.mutate(image);
-		setImage(undefined);
-	}
-
 	const mouseDown = useRef(false);
 	const imageRef = useRef<HTMLImageElement>(null);
+	const borderRef = useRef<HTMLDivElement>(null);
 	const [imagePos, setImagePos] = useState<{ x: number, y: number }>({x: 0,y: 0});
 	const startImagePos = useRef<{ x: number, y: number }>({x: 0,y: 0});
 	const mouseDownPosition = useRef<{ x: number, y: number }>({x: 0,y: 0});
-	
+
 	const [scale, setScale] = useState(1);
+
+	const imageMut = useMutationPicture();
+	const cloudflareMut = useMutationImageCloudflare();
+
+	const onConfirm = async () => {
+		if (!imageRef.current || !borderRef.current) return;
+		const finalSize = 512;
+		const borderRect = borderRef.current.getBoundingClientRect();
+		const imageRect = imageRef.current.getBoundingClientRect();
+		const canvas = document.createElement("canvas"),
+			width = finalSize,
+			height = finalSize;
+		const ctx = canvas.getContext("2d");
+		ctx?.drawImage(
+			imageRef.current,
+			imageRect.x,
+			imageRect.y,
+			imageRect.width,
+			imageRect.height,
+			borderRect.x,
+			borderRect.y,
+			borderRect.width,
+			borderRect.height,
+		);
+		canvas.toBlob(async (b) => {
+			if (!b) return;
+			const presigned = await imageMut.mutateAsync();
+			await cloudflareMut.mutateAsync({presigned: presigned, file: b});
+		}, "image/png", 1);
+	}
+
+	const onDiscard = () => {
+		setImage(undefined);
+	}
 
 	return (
 		<>
@@ -161,10 +185,21 @@ function ProfileChanger({meData}: {meData: MeData | undefined}) {
 			</div>
 			{image && (
 				<div className="z-99 fixed flex flex-col w-full h-full bg-black top-0 left-0">
-					<p className="mx-auto text-white font-bold">Drag and drop</p>
+					<p className="mx-auto text-white font-bold">Choose the image placement</p>
+					<div className={`
+						absolute bottom-0  w-full z-1 flex gap-1 p-1
+						*:text-center *:rounded-md *:font-bold *:text-white *:cursor-pointer *:max-w-[200px] *:lg:max-w-[400px] *:lg:text-4xl
+						`}>
+						<button className="flex-1 bg-red-500 ml-auto" onClick={() => onDiscard()}>
+							Discard
+						</button>
+						<button className="flex-1 bg-green-500 mr-auto" onClick={() => onConfirm()}>
+							Confirm
+						</button>
+					</div>
 					<div>
 						<img src={URL.createObjectURL(image)} draggable={false} className="overflow-hidden max-w-none select-none"
-							 style={{width: imageX, height: imageY, transform: `translate(${imagePos.x}px, ${imagePos.y}px)`, scale: scale}}
+							 style={{width: imageX, height: imageY, transform: `translate(${imagePos.x}px, ${imagePos.y}px) scale(${scale})`}}
 							 onPointerDown={(e) => {
 								 console.log("DOWN");
 								 if (mouseDown.current) return;
@@ -192,12 +227,12 @@ function ProfileChanger({meData}: {meData: MeData | undefined}) {
 							 }}
 							 ref={imageRef}
 						/>
-						<div className="pointer-events-none fixed top-1/2 left-1/2 border-4 border-white rounded-full  w-80 aspect-square -translate-1/2 shadow-[0_0_0_9999px_rgba(0,0,0,0.5)]">
-
-						</div>
+						<div className="pointer-events-none fixed top-1/2 left-1/2 border-4 border-white rounded-full  w-80 aspect-square -translate-1/2 shadow-[0_0_0_9999px_rgba(0,0,0,0.5)]"
+							ref={borderRef}
+						/>
 					</div>
 					<input type="range" min={0.5} max={2} step={0.01} value={scale} onChange={(e) => setScale(Number(e.currentTarget.value))}
-						className="fixed right-5 bottom-5 [writing-mode:vertical-lr] [direction:rtl]"
+						className="fixed right-5 bottom-10 [writing-mode:vertical-lr] [direction:rtl]"
 					/>
 				</div>
 			)}

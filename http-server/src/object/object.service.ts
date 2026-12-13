@@ -32,6 +32,7 @@ export class ObjectService {
 		const url = await getSignedUrl(this.S3Client, new PutObjectCommand({
 			Bucket: `social-media`,
 			Key: `${prefix}`,
+			ContentType: "image/png",
 			ContentLength: Number(process.env.CLOUDFLARE_UPLOAD_MAX_MB) * 1024 * 1024
 		}))
 		return url;

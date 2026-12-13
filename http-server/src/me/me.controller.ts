@@ -6,6 +6,7 @@ import {ObjectService} from "../object/object.service.js";
 import {SessionUID} from "../auth/auth.guard.js";
 import type {Request, Response} from "express";
 
+@UseGuards(SessionUserId)
 @Controller('me')
 export class MeController {
   constructor(private readonly meService: MeService, private readonly objectService: ObjectService) {}
@@ -22,7 +23,7 @@ export class MeController {
     return await this.meService.patchMe(userId, body.display_name, body.description);
   }
 
-  @Post("/picture")
+  @Get("/picture")
   async uploadMe(@SessionUserId() userId: bigint) {
     const url = await this.objectService.uploadImage(`uid:${userId}`);
     return JSON.stringify({url});

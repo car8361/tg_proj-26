@@ -15,30 +15,6 @@ export const useQueryMe = () => useQuery<MeData>({
 		}
 	})
 
-export const useMutationPicture = () => {
-	const Alert = getTanstackAlerts();
-	return useMutation({
-		mutationFn: async (file: File | undefined) => {
-			if (!file || !(file instanceof File)) {
-				return Alert("Error uploading image", AlertEnum.ERROR, "Missing")
-			}
-
-			const nestRes = await fetch("/api/me/picture", {
-				method: "POST",
-				credentials: "include",
-			});
-
-			if (!nestRes.ok) {
-				const v = KnownErrorAlerts[nestRes.status];
-				if (v) {
-					return Alert(v.header, v.type, v.description);
-				}
-				return Alert("Upload error", AlertEnum.ERROR, "Unknown error occured");
-			}
-		},
-	})
-}
-
 export const useMutationDisplayName = () => useMutation({
 	mutationFn: async ({display_name, description} : {display_name: string, description: string}) => {
 		const res = await fetch("/api/me/", {
