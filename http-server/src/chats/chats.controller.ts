@@ -14,12 +14,12 @@ import {SessionUserId} from "../common/decorators/session-user-id/session-user-i
 import {ParseBigintPipe} from "../common/decorators/parse-bigint-pipe/parse-bigint-pipe.decorator.js";
 import {SessionUsername} from "../common/decorators/session-username/session-username.decorator.js";
 import type { Request } from "express";
-import {ObjectService} from "../object/object.service.js";
+import {ObjectsService} from "../object/objects.service.js";
 
 @Controller('chats')
 @UseGuards(SessionVerified)
 export class ChatsController {
-  constructor(private readonly chatsService: ChatsService, private readonly objectService: ObjectService) {}
+  constructor(private readonly chatsService: ChatsService, private readonly objectService: ObjectsService) {}
 
   @Post("/:chatId/messages") //CHANGED - chatId removed from params, old enpoint: "/:chatId/messages"
   @HttpCode(201)

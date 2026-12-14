@@ -84,10 +84,13 @@ export default {
 			if (f) await env.BUCKET.delete(destination);
 			await env.BUCKET.put(destination, transformed);
 			await env.BUCKET.delete(key);
-			fetch(`https://${env.DESTINATION_DOMAIN}.dnck.dev/api/objects/`, {
+			console.log(`About to fetch: ${`https://${env.DESTINATION_DOMAIN}/api/objects/`},\n method: PATCH,\n Authorization token: ${String(env.CLOUDFLARE_WORKER_SECRET)},\n with key in the body being: {key: ${destination}\n, destination: ${destination}`)
+			await fetch(`https://${env.DESTINATION_DOMAIN}/api/objects/`, {
 				method: "PATCH",
-				headers: {"Authorization": String(env.CLOUDFLARE_WORKER_SECRET)},
-				body: JSON.stringify({key: destination}),
+				headers: {"Authorization": String(env.CLOUDFLARE_WORKER_SECRET), "Content-Type": "application/json"},
+				body: JSON.stringify({key: String(destination)}),
+			}).then(res => {console.log(res.status); console.log(res.statusText);res.json()}).then(data => {
+				console.log(data);
 			})
 		}
 	}

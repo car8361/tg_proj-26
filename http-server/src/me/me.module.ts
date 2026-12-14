@@ -1,11 +1,11 @@
 import { Module } from '@nestjs/common';
 import { MeService } from './me.service.js';
 import { MeController } from './me.controller.js';
-import {ObjectService} from "../object/object.service.js";
+import {ObjectsService} from "../object/objects.service.js";
 import {SocketGateway} from "../socket/socket.gateway.js";
 
 @Module({
   controllers: [MeController],
-  providers: [MeService, ObjectService, SocketGateway],
+  providers: [MeService, ObjectsService, SocketGateway],
 })
 export class MeModule {}

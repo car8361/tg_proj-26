@@ -5,7 +5,7 @@ import { randomUUID } from "node:crypto";
 import {PrismaService} from "../prisma/prisma.service.js";
 
 @Injectable()
-export class ObjectService {
+export class ObjectsService {
 	private S3Client: S3Client;
 	constructor(private readonly conn: PrismaService) {
 		if (!process.env.S3_API) {
@@ -41,13 +41,13 @@ export class ObjectService {
 	}
 
 	async saveUpload(key: string) {
-		const t = key.split("/").pop();
-		const value = t?.split("\\").pop();
-		const type = value?.split(":")[0];
-		const id = value?.split(":")[1];
-		if (!value || !type || !id) throw new BadRequestException("Invalid upload key");
+		const s = key.split("/");
+		const id = s.pop();
+		const type = s.pop();
+		console.log("ID IS: ", id, "TYPE IS: ", type);
+		if (!type || !id) throw new BadRequestException("Invalid upload key");
 		switch (type) {
-			case "uid":
+			case "pfp":
 				await this.conn.user.update({
 					where: {id: BigInt(id)},
 					data: {picture: `https://bucket.dnck.dev/${key}`}

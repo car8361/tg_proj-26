@@ -10,7 +10,7 @@ import {UserIdThrottlerGuard} from "./common/extensions/throttler.extension.js";
 import { ThrottlerModule } from "@nestjs/throttler";
 import {APP_FILTER, APP_GUARD} from "@nestjs/core";
 import { MeModule } from './me/me.module.js';
-import { ObjectModule } from './object/object.module.js';
+import { ObjectsModule } from './object/objects.module.js';
 import {GlobalExceptionFilter} from "./errors/GlobalExceptionFilter.js";
 
 @Module({
@@ -22,7 +22,7 @@ import {GlobalExceptionFilter} from "./errors/GlobalExceptionFilter.js";
         limit: 25
       }
     ],
-  }), MeModule, ObjectModule],
+  }), MeModule, ObjectsModule],
   controllers: [],
   providers: [
       {provide: APP_GUARD, useClass: UserIdThrottlerGuard},

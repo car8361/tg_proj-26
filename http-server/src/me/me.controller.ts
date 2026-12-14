@@ -2,14 +2,14 @@ import {Body, Controller, Delete, Get, HttpCode, Patch, Post, Req, Res, UseGuard
 import { MeService } from './me.service.js';
 import {SessionUserId} from "../common/decorators/session-user-id/session-user-id.decorator.js";
 import {PatchMeDto, PatchPictureDto, PostPictureDto} from "./dto/me.dto.js";
-import {ObjectService} from "../object/object.service.js";
+import {ObjectsService} from "../object/objects.service.js";
 import {SessionUID} from "../auth/auth.guard.js";
 import type {Request, Response} from "express";
 
 @UseGuards(SessionUID)
 @Controller('me')
 export class MeController {
-  constructor(private readonly meService: MeService, private readonly objectService: ObjectService) {}
+  constructor(private readonly meService: MeService, private readonly objectService: ObjectsService) {}
 
   @Get("/")
   async getMe(@SessionUserId() userId: bigint) {

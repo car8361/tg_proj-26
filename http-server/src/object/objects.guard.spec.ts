@@ -1,4 +1,4 @@
-import { ObjectGuard } from './object.guard.js';
+import { ObjectGuard } from './objects.guard.js';
 
 describe('ObjectGuard', () => {
   it('should be defined', () => {

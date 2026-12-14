@@ -148,16 +148,31 @@ function ProfileChanger({meData}: {meData: MeData | undefined}) {
 			width = finalSize,
 			height = finalSize;
 		const ctx = canvas.getContext("2d");
+		const sx = (borderRect.left - imageRect.left) * scale;
+		const sy = (borderRect.top - imageRect.top) * scale;
+		const sw = imageRect.width * scale;
+		const sh = imageRect.height * scale;
+		console.log(`DRAWING CANVAS WITH VALUES:${
+			[imageRef.current,
+				imageRect.x,
+				imageRect.y,
+				imageRect.width,
+				imageRect.height,
+				borderRect.x,
+				borderRect.y,
+				borderRect.width,
+				borderRect.height].map((v) => `${v}`)}
+			`)
 		ctx?.drawImage(
 			imageRef.current,
-			imageRect.x,
-			imageRect.y,
-			imageRect.width,
-			imageRect.height,
-			borderRect.x,
-			borderRect.y,
-			borderRect.width,
-			borderRect.height,
+			sx,
+			sy,
+			sw,
+			sh,
+			0,
+			0,
+			512,
+			512,
 		);
 		canvas.toBlob(async (b) => {
 			if (!b) return;
@@ -227,7 +242,7 @@ function ProfileChanger({meData}: {meData: MeData | undefined}) {
 							 }}
 							 ref={imageRef}
 						/>
-						<div className="pointer-events-none fixed top-1/2 left-1/2 border-4 border-white rounded-full  w-80 aspect-square -translate-1/2 shadow-[0_0_0_9999px_rgba(0,0,0,0.5)]"
+						<div className="pointer-events-none fixed top-1/2 left-1/2 border-4 border-white rounded-full w-[512px] aspect-square -translate-1/2 shadow-[0_0_0_9999px_rgba(0,0,0,0.5)]"
 							ref={borderRef}
 						/>
 					</div>
