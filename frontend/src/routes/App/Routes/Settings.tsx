@@ -1,6 +1,6 @@
 import {useMutationDisplayName, useQueryMe} from "../../../queries/me/queries.ts";
 import {ChevronLeft, Search, User, X, Check} from "lucide-react";
-import React, {useEffect, useRef, useState} from "react";
+import React, {useEffect, useReducer, useRef, useState} from "react";
 import {useNavigate} from "react-router";
 import type {MeData} from "../../../queries/me/types.ts";
 import {getTanstackAlerts} from "../../../utils/Alert.ts";
@@ -97,7 +97,8 @@ function Spinner({className} : {className?: string}) {
 }
 
 function ProfileChanger({meData}: {meData: MeData | undefined}) {
-	const [image, setImage] = useState<File>();
+	const [, forceUpdate] = useReducer((x: number) => x + 1, 0);
+	const image = useRef<File | null>(null);
 	const [imageX, setImageX] = useState<number>(0);
 	const [imageY, setImageY] = useState<number>(0);
 	const uploadImage = () => {
@@ -110,7 +111,7 @@ function ProfileChanger({meData}: {meData: MeData | undefined}) {
 			if (!imageInput?.files || !(imageInput?.files[0] instanceof File)) {
 				return remove();
 			}
-			setImage(imageInput.files[0]);
+			image.current = imageInput.files[0];
 			const bitmap = await createImageBitmap(imageInput.files[0]);
 			setImageX(bitmap.width);
 			setImageY(bitmap.height);
@@ -124,7 +125,7 @@ function ProfileChanger({meData}: {meData: MeData | undefined}) {
 	}
 
 	const discardChange = () => {
-		setImage(undefined);
+		image.current = null;
 	}
 
 	const mouseDown = useRef(false);
@@ -139,19 +140,23 @@ function ProfileChanger({meData}: {meData: MeData | undefined}) {
 	const imageMut = useMutationPicture();
 	const cloudflareMut = useMutationImageCloudflare();
 
+	const pfpRef = useRef<HTMLImageElement>(null);
+
 	const onConfirm = async () => {
 		if (!imageRef.current || !borderRef.current) return;
 		const finalSize = 512;
 		const borderRect = borderRef.current.getBoundingClientRect();
 		const imageRect = imageRef.current.getBoundingClientRect();
-		const canvas = document.createElement("canvas"),
-			width = finalSize,
-			height = finalSize;
+		const canvas = document.createElement("canvas");
+		canvas.width = finalSize;
+		canvas.height = finalSize;
+		const ratio = imageRef.current.naturalWidth / imageRect.width;
 		const ctx = canvas.getContext("2d");
-		const sx = (borderRect.left - imageRect.left) * scale;
-		const sy = (borderRect.top - imageRect.top) * scale;
-		const sw = imageRect.width * scale;
-		const sh = imageRect.height * scale;
+		const sx = (borderRect.left - imageRect.left) * ratio;
+		const sy = (borderRect.top - imageRect.top) * ratio;
+		const sw = borderRect.width * ratio;
+		const sh = borderRect.height * ratio;
+		console.log("NEW CODEEEEEEEEEEEEEEEEEEe")
 		console.log(`DRAWING CANVAS WITH VALUES:${
 			[imageRef.current,
 				imageRect.x,
@@ -175,21 +180,30 @@ function ProfileChanger({meData}: {meData: MeData | undefined}) {
 			512,
 		);
 		canvas.toBlob(async (b) => {
-			if (!b) return;
+			console.log("CALLBACK RUNNING")
+			image.current = null;
+			forceUpdate();
+			if (!b) {console.log("BLOB NULL"); return;}
 			const presigned = await imageMut.mutateAsync(b.size);
+			if (!pfpRef.current) {console.log("IMAGE REF CURREWNT MISSING"); return;}
+			pfpRef.current.src = URL.createObjectURL(b);
+			console.log("FORCE UPDATE")
+			forceUpdate();
 			await cloudflareMut.mutateAsync({presigned: presigned, file: b});
+
 		}, "image/png", 1);
 	}
 
 	const onDiscard = () => {
-		setImage(undefined);
+		image.current = null;
 	}
 
 	return (
 		<>
 			<div>
-				<img src={image ? URL.createObjectURL(image) : meData?.picture} className="aspect-square rounded-full h-25 lg:h-50 p-2 cursor-pointer hover:opacity-75"
+				<img src={pfpRef.current ? pfpRef.current.src : meData?.picture} className="aspect-square rounded-full h-25 lg:h-50 p-2 cursor-pointer hover:opacity-75"
 					 onClick={uploadImage}
+					 ref={pfpRef}
 				/>
 				{image && (
 					<div className="flex flex-row justify-evenly">
@@ -198,7 +212,7 @@ function ProfileChanger({meData}: {meData: MeData | undefined}) {
 					</div>
 				)}
 			</div>
-			{image && (
+			{image.current !== null && (
 				<div className="z-99 fixed flex flex-col w-full h-full bg-black top-0 left-0">
 					<p className="mx-auto text-white font-bold">Choose the image placement</p>
 					<div className={`
@@ -213,7 +227,7 @@ function ProfileChanger({meData}: {meData: MeData | undefined}) {
 						</button>
 					</div>
 					<div>
-						<img src={URL.createObjectURL(image)} draggable={false} className="overflow-hidden max-w-none select-none"
+						<img src={URL.createObjectURL(image.current)} draggable={false} className="overflow-hidden max-w-none select-none"
 							 style={{width: imageX, height: imageY, transform: `translate(${imagePos.x}px, ${imagePos.y}px) scale(${scale})`}}
 							 onPointerDown={(e) => {
 								 console.log("DOWN");
@@ -246,7 +260,7 @@ function ProfileChanger({meData}: {meData: MeData | undefined}) {
 							ref={borderRef}
 						/>
 					</div>
-					<input type="range" min={0.5} max={2} step={0.01} value={scale} onChange={(e) => setScale(Number(e.currentTarget.value))}
+					<input type="range" min={0.025} max={2.5} step={0.025} value={scale} onChange={(e) => setScale(Number(e.currentTarget.value))}
 						className="fixed right-5 bottom-10 [writing-mode:vertical-lr] [direction:rtl]"
 					/>
 				</div>
