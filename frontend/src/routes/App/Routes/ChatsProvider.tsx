@@ -5,7 +5,7 @@ import {
 	useQueryChatUserPrivilages
 } from "../../../queries/chats/queries.ts";
 
-import {Check, Plus, UsersRound, X, ChevronDown, ChevronLeft, SendHorizonal, FaceSlightlySmilingPlus, Search, FaceSlightlySmiling, Leaf, Soup, Activity, TrainHighSpeed, LampDesk, Asterisk, Flag, Motorbike, Pencil, Trash} from "lucide-react";
+import {Check, File, Plus, UsersRound, X, ChevronDown, ChevronLeft, SendHorizonal, FaceSlightlySmilingPlus, Search, FaceSlightlySmiling, Leaf, Soup, Activity, TrainHighSpeed, LampDesk, Asterisk, Flag, Motorbike, Pencil, Trash} from "lucide-react";
 import {act, useEffect, useMemo, useRef, useState} from "react";
 import {useNavigate, useParams, useSearchParams} from "react-router";
 import React from "react";
@@ -265,7 +265,7 @@ export function Chat({selectedChat, chatId, className} : {selectedChat: { name: 
 				)}
 			</div>
 			<div className="flex gap-2 h-6dvh min-h-[50px] bg-white border border-gray-700 m-5 rounded-xl">
-				<button className="my-auto ml-2"><Plus className="lg:size-10 size-8"/></button>
+				<UploadImage/>
 				<input className="flex flex-1 min-w-0 outline-none"
 					   ref={inputRef}
 					   value={inputValue}
@@ -352,6 +352,65 @@ export function Chat({selectedChat, chatId, className} : {selectedChat: { name: 
 				)}
 			</div>
 		</div>
+	)
+}
+
+function UploadImage() {
+	const [open, setOpen] = useState<boolean>(false);
+	const {refs, floatingStyles, context} = useFloating({
+		placement: "top-start",
+		onOpenChange: setOpen,
+		open: open,
+		middleware: [
+			flip(),
+			offset(16)
+		],
+		transform: true
+	});
+	const click = useClick(context);
+	const dismiss = useDismiss(context);
+	const {getReferenceProps, getFloatingProps} = useInteractions([click, dismiss]);
+	const {isMounted} = useTransitionStyles(context, {
+		duration: 50,
+		initial: ({side}) => ({
+			opacity: 0,
+			transform: side === 'top' || side === 'bottom'
+				? 'scaleY(0.5)'
+				: 'scaleX(0.5)'
+		})
+
+	});
+	const {status} = useTransitionStatus(context, {
+		duration: 50,
+	})
+
+	const buttonOptions: Record<string, React.ElementType> = {
+		"hi": File
+	}
+
+	return (
+		<>
+			<button {...getReferenceProps()} ref={refs.setReference} className="my-auto ml-2" >
+				<Plus className="lg:size-10 size-8"/>
+			</button>
+			{isMounted && (
+				<div {...getFloatingProps()} data-status={status} style={floatingStyles} ref={refs.setFloating}>
+					<div className={`
+					bg-white border w-[100vw] max-w-[200px] h-fit rounded-lg p-1
+					${status === "initial" && "opacity-0 scale-0"}
+					${status === "open" && "opacity-100 scale-100 duration-200"}
+					${status === "close" && "opacity-0 scale-0 duration-200"}
+					`}>
+						{Object.entries(buttonOptions).map(([text, Node]) => (
+							<button className="bg-white w-full flex flex-row group *:transition-all *:duration-200 hover:bg-gray-200 cursor-pointer">
+								<Node className="p-1 fill-gray-500 lg:size-10 text-white group-hover:fill-black "></Node>
+								<p className="lg:text-2xl my-auto text-gray-500 group-hover:text-black">{text}</p>
+							</button>
+						))}
+					</div>
+				</div>
+			)}
+		</>
 	)
 }
 
