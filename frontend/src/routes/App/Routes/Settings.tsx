@@ -180,14 +180,12 @@ function ProfileChanger({meData}: {meData: MeData | undefined}) {
 			512,
 		);
 		canvas.toBlob(async (b) => {
-			console.log("CALLBACK RUNNING")
 			image.current = null;
 			forceUpdate();
 			if (!b) {console.log("BLOB NULL"); return;}
 			const presigned = await imageMut.mutateAsync(b.size);
 			if (!pfpRef.current) {console.log("IMAGE REF CURREWNT MISSING"); return;}
 			pfpRef.current.src = URL.createObjectURL(b);
-			console.log("FORCE UPDATE")
 			forceUpdate();
 			await cloudflareMut.mutateAsync({presigned: presigned, file: b});
 
@@ -201,11 +199,11 @@ function ProfileChanger({meData}: {meData: MeData | undefined}) {
 	return (
 		<>
 			<div>
-				<img src={pfpRef.current ? pfpRef.current.src : meData?.picture} className="aspect-square rounded-full h-25 lg:h-50 p-2 cursor-pointer hover:opacity-75"
+				<img src={pfpRef.current ? pfpRef.current.src : meData?.picture} className="aspect-square rounded-full p-2 h-25 lg:h-50 cursor-pointer hover:opacity-75 object-cover"
 					 onClick={uploadImage}
 					 ref={pfpRef}
 				/>
-				{image && (
+				{image.current && (
 					<div className="flex flex-row justify-evenly">
 						<button className="bg-red-500 text-white" onClick={discardChange}><X/></button>
 						<button className="bg-green-500 text-white"><Check /></button>

@@ -2,14 +2,16 @@ import {io, Socket} from "socket.io-client";
 import {useQueryAuth} from "./queries/auth/queries.ts";
 import {type ReactNode, useEffect} from "react";
 import {queryClient} from "./queryClient.ts";
+import type {ChatMessage} from "./queries/chats/types.ts";
+import {appendMessage} from "./MessageStorage.ts";
 
-const socket = io("localhost:3000", {
+const socket = io({
 	autoConnect: false,
 	withCredentials: true,
 });
 
 const wsEndpoints = [
-	{"url": "chats:messages:sent", "func": (data: {chatId: string, senderName: string, userId: string, message: string}) => {queryClient.invalidateQueries({queryKey: ["chat_messages", data.chatId]}); location.reload()}},
+	{"url": "chats:messages:sent", "func": (data: {message: ChatMessage}) => {appendMessage(data.message)}}, //CHANGE REQUIRED
 	{"url": "chats:messages:delete", "func": (data: { messageId: string }) => {} },
 	{"url": "chats:messages:update", "func": (data: {userId: string, username: string, newMessage: string}) => {} },
 	{"url": "chats:update", "func": (data: { chatId: string, name: string }) => {} },
@@ -49,7 +51,6 @@ function SocketProvider({children}: {children: ReactNode}) {
 		const onConenctError = (e: Error) => {
 			console.log("\n\n\nWS ERROR:\n\n\n", e);
 			console.log(e);
-			throw e;
 		}
 		socket.once("connect", onConnect);
 		socket.on("disconnect", onDisconnect);

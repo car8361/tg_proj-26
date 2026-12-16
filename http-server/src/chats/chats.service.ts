@@ -20,7 +20,7 @@ export class ChatsService {
 		if (!isApart) {
 			throw new ForbiddenException("User not apart of chat");
 		}
-		await this.conn.chat_message.create({
+		const i = await this.conn.chat_message.create({
 			data: {user_id: userId, chat_id: chatId, msg: message},
 		}).catch((err) => {
 			if (err instanceof Prisma.PrismaClientKnownRequestError) {
@@ -28,13 +28,22 @@ export class ChatsService {
 					throw new BadRequestException("Invalid chat ID");
 				}
 			}
+			throw err;
 		})
 		const users = await this.conn.chat_user.findMany({
 			where: { chat_id: chatId },
 			select: { user_id: true, chat_user_user_reference: true }
 		})
 		let roomIds = this.usersRowToEmitField(users); // USERID FILTRING WEBSOCKETS
-		this.gateway.emitMessageToRoom(roomIds, "chats:messages:sent", {chatId: chatId.toString(), senderName: username, userId: userId.toString(), message});
+		this.gateway.emitMessageToRoom(roomIds, "chats:messages:sent", {
+			message: {
+				id: String(i.id),
+				user_id: String(i.user_id),
+				chat_id: String(i.chat_id),
+				msg: i.msg,
+				created_at: i.created_at,
+			}
+		});
 		return
 	}
 

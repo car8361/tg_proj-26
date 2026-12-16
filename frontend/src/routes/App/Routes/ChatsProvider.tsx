@@ -31,6 +31,7 @@ import {
 	useMutationPatchMessage, useMutationSendMessage, useMutationUpdChat
 } from "../../../queries/chats/mutations.ts";
 import type {ChatMembersData} from "../../../queries/chats/types.ts";
+import {useMessageStorage} from "../../../MessageStorage.ts";
 
 export function Members({selectedChat, chatId, className} : {selectedChat: { name: string }, chatId: string | null, className?: string}) {
 	const [searchValue, setSearchValue] = useState("");
@@ -155,8 +156,7 @@ function ChatMember({member} : {member: {
 export function Chat({selectedChat, chatId, className} : {selectedChat: { name: string }, chatId: string, className?: string}) {
 	console.log("render");
 	const navigate = useNavigate();
-	const {data: md, isLoading: messagesLoading} = useQueryChatMessages(chatId);
-	const [messages, setMessages] = useState(md?.messages);
+	const messages = useMessageStorage(chatId);
 
 	const [fastScrollVisible, setFastScrollVisible] = useState(false);
 
@@ -202,11 +202,8 @@ export function Chat({selectedChat, chatId, className} : {selectedChat: { name: 
 	const initScroll = useRef(false);
 
 	useEffect(() => {
-		console.log("RRRRRR: ", String(messages && messages.length > 0) + " " + messages + " " + messages?.length);
-		if (messagesLoading) return;
-		setMessages(md?.messages);
 		if (!initScroll.current) {inputRef.current?.scrollIntoView({ behavior: "instant" }); setFastScrollVisible(false); initScroll.current = false;}
-	}, [messages, messagesLoading]);
+	}, [messages]);
 
 	useEffect(() => {
 		const onKeyDownDown = () => inputRef.current?.focus();

@@ -32,7 +32,7 @@ export const useQueryChatMembers = (chatId: string | null) => useQuery({
 	enabled: chatId !== null,
 })
 
-export const useQueryChatMessages = (chatId: string | null) => useQuery({
+export const useQueryChatMessages = (chatId: string | null, enabled: boolean) => useQuery({
 	queryKey: ["chat_messages", chatId],
 	queryFn: async (): Promise<ChatMessagesData> => {
 		const res = await fetch(`/api/chats/${chatId}/messages`, {
@@ -46,7 +46,7 @@ export const useQueryChatMessages = (chatId: string | null) => useQuery({
 		console.log(`UQCM RECV: `, data)
 		return data;
 	},
-	enabled: chatId !== null,
+	enabled: chatId !== null && enabled,
 })
 
 export const useQueryChat = (chatId: string | null) => useQuery({
