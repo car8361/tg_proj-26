@@ -22,6 +22,15 @@ export const ChatDataZod = z.object({
 
 export type ChatData = z.infer<typeof ChatDataZod>;
 
+export const ChatBodyZod = z.object({
+	name: z.string(),
+	id: z.string(),
+	type: z.enum(ChatType),
+	picture: z.string(),
+})
+
+export type ChatBody = z.infer<typeof ChatBodyZod>;
+
 export const ChatMessage = z.object({
 	id: z.string(),
 	chat_id: z.string(),

@@ -21,6 +21,11 @@ import {ObjectsService} from "../object/objects.service.js";
 export class ChatsController {
   constructor(private readonly chatsService: ChatsService, private readonly objectService: ObjectsService) {}
 
+  @Post("/:chatId/file")
+  async postFile() {
+
+  }
+
   @Post("/:chatId/messages") //CHANGED - chatId removed from params, old enpoint: "/:chatId/messages"
   @HttpCode(201)
   async postMessage(

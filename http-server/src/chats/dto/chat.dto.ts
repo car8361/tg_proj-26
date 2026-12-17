@@ -1,6 +1,11 @@
 import {IsId, IsIdArray} from "../../common/decorators/is-id/is-id.decorator.js"
-import {IsEnum, IsNotEmpty, IsString, Length, IsOptional} from "class-validator";
+import {IsEnum, IsNotEmpty, IsString, Length, IsOptional, IsNumber} from "class-validator";
 import { PrivilageEnum, ChatEnum } from "../../generated/prisma/enums.js";
+
+export class PostFileDto {
+	@IsNumber()
+	length: number;
+}
 
 
 export class CreateChatDto {

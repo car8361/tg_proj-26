@@ -32,6 +32,7 @@ import {
 } from "../../../queries/chats/mutations.ts";
 import type {ChatMembersData} from "../../../queries/chats/types.ts";
 import {useMessageStorage} from "../../../MessageStorage.ts";
+import type { ChatBody } from "../../../queries/chats/types.ts";
 
 export function Members({selectedChat, chatId, className} : {selectedChat: { name: string }, chatId: string | null, className?: string}) {
 	const [searchValue, setSearchValue] = useState("");
@@ -153,7 +154,7 @@ function ChatMember({member} : {member: {
 	)
 }
 
-export function Chat({selectedChat, chatId, className} : {selectedChat: { name: string }, chatId: string, className?: string}) {
+export function Chat({selectedChat, chatId, className} : {selectedChat: ChatBody, chatId: string, className?: string}) {
 	console.log("render");
 	const navigate = useNavigate();
 	const messages = useMessageStorage(chatId);
@@ -235,15 +236,7 @@ export function Chat({selectedChat, chatId, className} : {selectedChat: { name: 
 
 	return (
 		<div className={`flex flex-1 flex-col font-bold relative ${className} max-h-dvh overflow-y-scroll`}>
-			<div className="flex flex-row border-y border-y-white  sticky top-0 bg-gray-100 z-50">
-				<button className="cursor-pointer bg-white group transition-all duration-150 px-2 rounded-r-full lg:hidden" onClick={() => {navigate("/chats");}}>
-					<ChevronLeft className="size-10 group-hover:-translate-x-1" />
-				</button>
-				<h1 className={"mx-auto min-w-0 truncate text-3xl lg:p-1 my-auto"}>{selectedChat.name}</h1>
-				<button className="cursor-pointer bg-white transition-all duration-150 rounded-l-full px-2 lg:hidden" onClick={() => {navigate("/chats?chatId=6&showMembers=true")}}>
-					<UsersRound className="size-10 my-auto mx-auto" />
-				</button>
-			</div>
+			<ChatHeader selectedChat={selectedChat} />
 			<div className="flex flex-col flex-1 relative">
 				<div className="flex flex-col">
 					{messages && messages.length > 0 ?
@@ -355,6 +348,66 @@ export function Chat({selectedChat, chatId, className} : {selectedChat: { name: 
 	)
 }
 
+function ChatHeader({selectedChat} : {selectedChat: ChatBody}) {
+	const navigate = useNavigate();
+	const [open, setOpen] = useState(false);
+	const {refs, floatingStyles, context} = useFloating({
+		open: open,
+		onOpenChange: setOpen,
+		middleware: [
+			flip(),
+			offset(8)
+		],
+		transform: true,
+		placement: "bottom-start"
+	});
+	const click = useClick(context);
+	const dismiss = useDismiss(context);
+	const {getReferenceProps, getFloatingProps} = useInteractions([click, dismiss]);
+	const {isMounted, status} = useTransitionStatus(context, {
+		duration: 50,
+	});
+	return (
+		<div className="flex flex-row border-y border-y-white  sticky top-0 bg-gray-100 z-50 p-1">
+			<button className="cursor-pointer bg-white group transition-all duration-150 px-2 rounded-r-full lg:hidden" onClick={() => {navigate("/chats");}}>
+				<ChevronLeft className="size-10 group-hover:-translate-x-1" />
+			</button>
+			<div className="flex flex-row gap-2 my-auto hover:bg-white cursor-pointer p-1 rounded-lg"
+			     {...getReferenceProps()}
+				ref={refs.setReference}
+			>
+				<img src={selectedChat.picture} className="lg:h-10"/>
+				<h1 className={"mx-auto min-w-0 truncate text-3xl lg:p-1 my-auto"}>{selectedChat.name}</h1>
+			</div>
+			{isMounted && (
+				<div {...getFloatingProps()} ref={refs.setFloating} style={floatingStyles}>
+					<div className={`
+					border border-gray-400 bg-white rounded-lg duration-75 p-1 *:mx-auto p-5
+					w-[100vw] max-w-[400px]
+					${status === "unmounted" && "opacity-0 scale-90"}
+					${status === "initial" && " opacity-50 scale-90"}
+					${status === "open" && "opacity-100 scale-100"}
+					${status === "close" && " opacity-50 scale-90"}
+					`}>
+						<h2 className="lg:text-2xl">Edit group</h2>
+						<img src={selectedChat.picture} className={`h-30 border rounded-full aspect-square m-5 hover:opacity-50 transition-all duration-200 hover:cursor-pointer`}
+						/>
+						<label>Chat name</label>
+						<input className="bg-gray-200 rounded-lg p-1 w-full"></input>
+						<div className={`w-full *:p-1 mt-5 flex flex-row gap-1 *:flex-1 *:rounded-lg *:cursor-pointer *:transition-all *:duration-200 *:hover:opacity-70`}>
+							<button className="bg-green-500 font-bold text-white">Submit</button>
+							<button className="bg-red-500 font-bold text-white ">Discard</button>
+						</div>
+					</div>
+				</div>
+			)}
+			<button className="cursor-pointer bg-white transition-all duration-150 rounded-l-full px-2 lg:hidden" onClick={() => {navigate("/chats?chatId=6&showMembers=true")}}>
+				<UsersRound className="size-10 my-auto mx-auto" />
+			</button>
+		</div>
+	)
+}
+
 function UploadImage() {
 	const [open, setOpen] = useState<boolean>(false);
 	const {refs, floatingStyles, context} = useFloating({
@@ -384,27 +437,45 @@ function UploadImage() {
 		duration: 50,
 	})
 
-	const buttonOptions: Record<string, React.ElementType> = {
-		"hi": File
+	const uploadImage = () => {
+		const input = document.createElement("input");
+		input.type = "file";
+		input.size = 1;
+		input.onchange = (e) => {
+			if (!input.files) return;
+			const f = input.files[0];
+
+			input.remove();
+		}
+		input.oncancel = () => {
+			input.remove();
+		}
+		input.click();
 	}
+
+	const buttonOptions: {name: string, Icon: React.ElementType, clicked: () => void}[] = [
+		{name: "Upload image", Icon: File, clicked: uploadImage}
+	]
 
 	return (
 		<>
-			<button {...getReferenceProps()} ref={refs.setReference} className="my-auto ml-2" >
+			<button {...getReferenceProps()} ref={refs.setReference} className="my-auto ml-2 cursor-pointer" >
 				<Plus className="lg:size-10 size-8"/>
 			</button>
 			{isMounted && (
 				<div {...getFloatingProps()} data-status={status} style={floatingStyles} ref={refs.setFloating}>
 					<div className={`
-					bg-white border w-[100vw] max-w-[200px] h-fit rounded-lg p-1
+					bg-white border w-fit h-fit rounded-lg p-1
 					${status === "initial" && "opacity-0 scale-0"}
 					${status === "open" && "opacity-100 scale-100 duration-200"}
 					${status === "close" && "opacity-0 scale-0 duration-200"}
 					`}>
-						{Object.entries(buttonOptions).map(([text, Node]) => (
-							<button className="bg-white w-full flex flex-row group *:transition-all *:duration-200 hover:bg-gray-200 cursor-pointer">
-								<Node className="p-1 fill-gray-500 lg:size-10 text-white group-hover:fill-black "></Node>
-								<p className="lg:text-2xl my-auto text-gray-500 group-hover:text-black">{text}</p>
+						{buttonOptions.map(({name, Icon, clicked}) => (
+							<button className="bg-white w-full flex flex-row group *:transition-all *:duration-200 hover:bg-gray-200 cursor-pointer pr-5"
+								onClick={() => {setOpen(false); clicked();}}
+							>
+								<Icon className="p-1 fill-gray-500 lg:size-10 text-white group-hover:fill-black "></Icon>
+								<p className="lg:text-2xl text-left my-auto text-gray-500 group-hover:text-black">{name}</p>
 							</button>
 						))}
 					</div>
