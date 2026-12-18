@@ -136,7 +136,7 @@ export class ChatsService {
 			display_name: m.chat_message_user_reference.display_name,
 			msg: m.msg,
 			created_at: m.created_at,
-			picture: m.chat_message_user_reference.picture
+			picture: String(process.env.BUCKET_DOMAIN) + m.chat_message_user_reference.picture
 		}));
 	}
 
@@ -221,7 +221,7 @@ export class ChatsService {
 			const searchDirectResult = directUsers.find(u => ( u.chat_id === a.chat_user_chat_reference.id && a.chat_user_chat_reference.type === "DIRECT"))
 			const name = searchDirectResult?.display_username ?? a.chat_user_chat_reference.name;
 			const id = String(a.chat_user_chat_reference.id)
-			const picture = searchDirectResult?.chat_user_user_reference.picture ?? a.chat_user_chat_reference.picture;
+			const picture = String(process.env.BUCKET_DOMAIN) + (searchDirectResult?.chat_user_user_reference.picture ?? a.chat_user_chat_reference.picture);
 			return {name, id, picture}
 		})}
 
@@ -245,14 +245,14 @@ export class ChatsService {
 					name: user?.display_username,
 					id: res?.chat_user_chat_reference.id.toString(),
 					type: res.chat_user_chat_reference.type,
-					picture: user?.chat_user_user_reference.picture,
+					picture: String(process.env.BUCKET_DOMAIN) + user?.chat_user_user_reference.picture,
 				};
 			}
 			return {
 				name: res?.chat_user_chat_reference.name,
 				id: res?.chat_user_chat_reference.id.toString(),
 				type: res.chat_user_chat_reference.type,
-				picture: res.chat_user_chat_reference.picture,
+				picture: String(process.env.BUCKET_DOMAIN) + res.chat_user_chat_reference.picture,
 			};
 		} catch (err) {
 			if (err instanceof Prisma.PrismaClientKnownRequestError) {
@@ -308,7 +308,7 @@ export class ChatsService {
 			id: r.chat_user_user_reference.id.toString(),
 			username: r.chat_user_user_reference.username,
 			privilage: r.privilage,
-			picture: r.chat_user_user_reference.picture,
+			picture: String(process.env.BUCKET_DOMAIN) + r.chat_user_user_reference.picture,
 			display_name: r.chat_user_user_reference.display_name
 		}));
 	}

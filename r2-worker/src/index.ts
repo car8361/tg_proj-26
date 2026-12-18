@@ -82,8 +82,6 @@ export default {
 				height: 512,
 				fit: "cover"
 			}).output({format: "image/png"})).response().arrayBuffer();
-			const f = await env.BUCKET.get(destination);
-			if (f) await env.BUCKET.delete(destination);
 			await env.BUCKET.put(destination, transformed);
 			await env.BUCKET.delete(key);
 			console.log("DESTINATION: ", destination);
@@ -92,6 +90,10 @@ export default {
 				headers: {"Authorization": String(env.CLOUDFLARE_WORKER_SECRET), "Content-Type": "application/json"},
 				body: JSON.stringify({destination: String(destination), metadata: value}),
 			})
+			const data = await res.json() as {path?: string};
+			if (data?.path) {
+				await env.BUCKET.delete(data.path);
+			}
 		}
 	}
 } satisfies ExportedHandler<Env>;

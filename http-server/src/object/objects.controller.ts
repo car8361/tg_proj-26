@@ -9,6 +9,6 @@ export class ObjectsController {
 	constructor(private readonly objectService: ObjectsService) {}
 	@Patch("/")
 	async confirmUpload(@Body() body: ConfirmUploadDto) {
-		return await this.objectService.saveUpload(body.destination, body.metadata);
+		return {path: await this.objectService.saveUpload(body.destination, body.metadata)};
 	}
 }

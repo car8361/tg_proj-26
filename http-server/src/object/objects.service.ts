@@ -46,18 +46,29 @@ export class ObjectsService {
 		const id = s.pop();
 		const type = s.pop();
 		if (!type || !id) throw new BadRequestException("Invalid upload key");
+		const bid = BigInt(id);
 		switch (type) {
 			case "uid":
+				const ru = await this.conn.user.findFirstOrThrow({
+					where: {id: bid},
+					select: {picture: true}
+				}).catch(() => {throw new ConflictException("Invalid user id")})
 				await this.conn.user.update({
-					where: {id: BigInt(id)},
-					data: {picture: `https://bucket.dnck.dev/${destination}`}
+					where: {id: bid},
+					data: {picture: destination}
 				})
+				return ru?.picture;
 				break;
 			case "cid":
+				const rc = await this.conn.chat.findFirstOrThrow({
+					where: {id: bid},
+					select: {picture: true}
+				}).catch(() => {throw new ConflictException("Invalid chat id")})
 				await this.conn.chat.update({
-					where: {id: BigInt(id)},
-					data: {picture: `https://bucket.dnck.dev/${destination}`}
+					where: {id: bid},
+					data: {picture: destination}
 				})
+				return rc?.picture;
 				break;
 		}
 		return;

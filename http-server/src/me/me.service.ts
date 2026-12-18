@@ -27,7 +27,7 @@ export class MeService {
 			}
 			throw e;
 		})
-		return {id: result.id.toString(), username: result.username, description: result.description, picture: result.picture, display_name: result.display_name};
+		return {id: result.id.toString(), username: result.username, description: result.description, picture: String(process.env.BUCKET_DOMAIN) + result.picture, display_name: result.display_name};
 	}
 
 	async patchMe(userId: bigint, display_name: string, description: string) {
