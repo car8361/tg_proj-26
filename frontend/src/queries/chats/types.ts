@@ -1,27 +1,6 @@
 import z from "zod";
 import {ChatType} from "../utils.js"
 
-export const ChatsDataZod = z.object({
-	chats: z.object({
-		name: z.string(),
-		id: z.string(),
-		picture: z.string()
-	}).array(),
-})
-
-export type ChatsData = z.infer<typeof ChatsDataZod>;
-
-export const ChatDataZod = z.object({
-	chat: z.object({
-		name: z.string(),
-		id: z.string(),
-		type: z.enum(ChatType),
-		picture: z.string(),
-	})
-});
-
-export type ChatData = z.infer<typeof ChatDataZod>;
-
 export const ChatBodyZod = z.object({
 	name: z.string(),
 	id: z.string(),
@@ -30,6 +9,18 @@ export const ChatBodyZod = z.object({
 })
 
 export type ChatBody = z.infer<typeof ChatBodyZod>;
+
+export const ChatsDataZod = z.object({
+	chats: ChatBodyZod.array(),
+})
+
+export type ChatsData = z.infer<typeof ChatsDataZod>;
+
+export const ChatDataZod = z.object({
+	chat: ChatBodyZod,
+});
+
+export type ChatData = z.infer<typeof ChatDataZod>;
 
 export const ChatMessage = z.object({
 	id: z.string(),

@@ -5,7 +5,6 @@ import {CircleUserRound, type LucideIcon, MessagesCircle, UsersRound} from "luci
 export const routesData = [
 	{name: "settings", icon: CircleUserRound},
 	{name: "friends", icon: UsersRound},
-	{name: "chats", icon: MessagesCircle}
 ]
 
 function NavigationPanel({ className, activePage, setActivePage }:{ activePage?: string, setActivePage?: React.Dispatch<React.SetStateAction<string>>, className?: string }) {

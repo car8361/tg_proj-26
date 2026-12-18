@@ -64,6 +64,8 @@ export class PatchMessagesDto {
 export class UpdateChatDto {
 	@Length(1, 64)
 	name: string;
+	@IsNumber()
+	length: number;
 }
 
 export class CreateMemberDto {

@@ -82,13 +82,13 @@ export const useMutationAddMembers = () => useMutation({
 		location.reload()
 	}
 })
-export const useMutationUpdChat = () => useMutation({
-	mutationFn: async ({chatId, name}: { chatId: string, name: string }) => {
-		const res = await fetch(`/api/chats/${chatId}/`, {
+export const useMutationPatchChat = () => useMutation({
+	mutationFn: async ({length, id, name}: {length: number, id: number, name: string}) => {
+		const res = await fetch(`/api/chats/${id}/`, {
 			method: "PATCH",
 			credentials: "include",
 			headers: {"Content-Type": "application/json"},
-			body: JSON.stringify({name})
+			body: JSON.stringify({name, length})
 		})
 		if (!res.ok) {
 			throw new Error(statusWithMessage[res.status] ?? "Failed to fetch data");

@@ -12,5 +12,7 @@ export type AllowedExtensionsInterface = "png" | "jpg" | "jpeg";
 
 export class ConfirmUploadDto {
 	@IsString()
-	key: string;
+	destination: string;
+	@IsString()
+	metadata: string;
 }

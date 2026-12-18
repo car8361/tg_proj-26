@@ -4,6 +4,7 @@ import {useNavigate, useSearchParams} from "react-router";
 import {useMemo} from "react";
 import Friends from "./Routes/Friends.tsx";
 import {Settings} from "./Routes/Settings.tsx";
+import {ChatType} from "../../queries/utils.ts";
 
 export function ChatsInjector() {
 	const [params, setParams] = useSearchParams();

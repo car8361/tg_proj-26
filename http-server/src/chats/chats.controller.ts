@@ -139,9 +139,10 @@ export class ChatsController {
   @Roles(["OWNER", "ADMIN"])
   @HttpCode(204)
   async updateChat(@Body() body: UpdateChatDto, @Param('chatId', ParseBigintPipe) chatId: bigint) {
-    let { name } = body;
+    let { name, length } = body;
     await this.chatsService.updateChat(chatId, name);
-    return {success: true};
+    const url = await this.objectService.getPresigned("cid", length);
+    return {success: true, url};
   }
 
   @Delete("/:chatId")

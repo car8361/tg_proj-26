@@ -40,17 +40,22 @@ export class ObjectsService {
 		return url;
 	}
 
-	async saveUpload(key: string) {
-		const s = key.split("/");
+	async saveUpload(destination: string, metadata: string) {
+		const s = metadata.split("");
 		const id = s.pop();
 		const type = s.pop();
-		console.log("ID IS: ", id, "TYPE IS: ", type);
 		if (!type || !id) throw new BadRequestException("Invalid upload key");
 		switch (type) {
 			case "pfp":
 				await this.conn.user.update({
 					where: {id: BigInt(id)},
-					data: {picture: `https://bucket.dnck.dev/${key}`}
+					data: {picture: `https://bucket.dnck.dev/${destination}`}
+				})
+				break;
+			case "cid":
+				await this.conn.chat.update({
+					where: {id: BigInt(id)},
+					data: {picture: `https://bucket.dnck.dev/${destination}`}
 				})
 				break;
 		}

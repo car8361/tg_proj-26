@@ -20,19 +20,22 @@ import {
 	useDismiss,
 	useFloating,
 	useInteractions,
-	useTransitionStatus, useTransitionStyles
+	useTransitionStatus,
+	useTransitionStyles,
+	FloatingOverlay,
 } from "@floating-ui/react";
 import {useQueryAuth} from "../../../queries/auth/queries.ts";
 import {useQueryFriends} from "../../../queries/relations/queries.ts";
 import {
 	useMutationAddMembers, useMutationChat,
 	useMutationChatPicture, useMutationDeleteChat,
-	useMutationDeleteMessage,
-	useMutationPatchMessage, useMutationSendMessage, useMutationUpdChat
+	useMutationDeleteMessage, useMutationPatchChat,
+	useMutationPatchMessage, useMutationSendMessage
 } from "../../../queries/chats/mutations.ts";
 import type {ChatMembersData} from "../../../queries/chats/types.ts";
 import {useMessageStorage} from "../../../MessageStorage.ts";
 import type { ChatBody } from "../../../queries/chats/types.ts";
+import ProfileChanger from "../../../components/ProfileChanger.tsx";
 
 export function Members({selectedChat, chatId, className} : {selectedChat: { name: string }, chatId: string | null, className?: string}) {
 	const [searchValue, setSearchValue] = useState("");
@@ -351,15 +354,9 @@ export function Chat({selectedChat, chatId, className} : {selectedChat: ChatBody
 function ChatHeader({selectedChat} : {selectedChat: ChatBody}) {
 	const navigate = useNavigate();
 	const [open, setOpen] = useState(false);
-	const {refs, floatingStyles, context} = useFloating({
+	const {refs, context} = useFloating({
 		open: open,
 		onOpenChange: setOpen,
-		middleware: [
-			flip(),
-			offset(8)
-		],
-		transform: true,
-		placement: "bottom-start"
 	});
 	const click = useClick(context);
 	const dismiss = useDismiss(context);
@@ -367,7 +364,14 @@ function ChatHeader({selectedChat} : {selectedChat: ChatBody}) {
 	const {isMounted, status} = useTransitionStatus(context, {
 		duration: 50,
 	});
-	return (
+	const [chatName, setChatName] = useState<string>("");
+	useEffect(() => {
+		setChatName(chatName);
+	}, [selectedChat]);
+
+	const [editImage, setEditImage] = useState(false);
+
+	return editImage ? (
 		<div className="flex flex-row border-y border-y-white  sticky top-0 bg-gray-100 z-50 p-1">
 			<button className="cursor-pointer bg-white group transition-all duration-150 px-2 rounded-r-full lg:hidden" onClick={() => {navigate("/chats");}}>
 				<ChevronLeft className="size-10 group-hover:-translate-x-1" />
@@ -376,35 +380,41 @@ function ChatHeader({selectedChat} : {selectedChat: ChatBody}) {
 			     {...getReferenceProps()}
 				ref={refs.setReference}
 			>
-				<img src={selectedChat.picture} className="lg:h-10"/>
+				<img src={selectedChat.picture} className="lg:h-10" draggable={false}/>
 				<h1 className={"mx-auto min-w-0 truncate text-3xl lg:p-1 my-auto"}>{selectedChat.name}</h1>
 			</div>
 			{isMounted && (
-				<div {...getFloatingProps()} ref={refs.setFloating} style={floatingStyles}>
-					<div className={`
-					border border-gray-400 bg-white rounded-lg duration-75 p-1 *:mx-auto p-5
-					w-[100vw] max-w-[400px]
-					${status === "unmounted" && "opacity-0 scale-90"}
-					${status === "initial" && " opacity-50 scale-90"}
-					${status === "open" && "opacity-100 scale-100"}
-					${status === "close" && " opacity-50 scale-90"}
-					`}>
-						<h2 className="lg:text-2xl">Edit group</h2>
-						<img src={selectedChat.picture} className={`h-30 border rounded-full aspect-square m-5 hover:opacity-50 transition-all duration-200 hover:cursor-pointer`}
-						/>
-						<label>Chat name</label>
-						<input className="bg-gray-200 rounded-lg p-1 w-full"></input>
-						<div className={`w-full *:p-1 mt-5 flex flex-row gap-1 *:flex-1 *:rounded-lg *:cursor-pointer *:transition-all *:duration-200 *:hover:opacity-70`}>
-							<button className="bg-green-500 font-bold text-white">Submit</button>
-							<button className="bg-red-500 font-bold text-white ">Discard</button>
+				<FloatingOverlay className="bg-black/70">
+					<div {...getFloatingProps()} ref={refs.setFloating}>
+						<div className={`
+						border border-gray-400 bg-white rounded-lg duration-75 p-1 *:mx-auto p-5
+						absolute left-1/2 top-1/2 -translate-1/2
+						w-[100vw] max-w-[400px]
+						${status === "unmounted" && "opacity-0 scale-90"}
+						${status === "initial" && " opacity-50 scale-90"}
+						${status === "open" && "opacity-100 scale-100"}
+						${status === "close" && " opacity-50 scale-90"}
+						`}>
+							<h2 className="lg:text-2xl">Edit group</h2>
+							<img src={selectedChat.picture} className={`h-30 border rounded-full aspect-square m-5 hover:opacity-50 transition-all duration-200 hover:cursor-pointer`}
+								 onClick={() => setEditImage(false)}
+							/>
+							<label>Chat name</label>
+							<input className="bg-gray-200 rounded-lg p-1 w-full"></input>
+							<div className={`w-full *:p-1 mt-5 flex flex-row gap-1 *:flex-1 *:rounded-lg *:cursor-pointer *:transition-all *:duration-200 *:hover:opacity-70`}>
+								<button className="bg-green-500 font-bold text-white">Submit</button>
+								<button className="bg-red-500 font-bold text-white " onClick={() => setOpen(false)}>Discard</button>
+							</div>
 						</div>
 					</div>
-				</div>
+				</FloatingOverlay>
 			)}
 			<button className="cursor-pointer bg-white transition-all duration-150 rounded-l-full px-2 lg:hidden" onClick={() => {navigate("/chats?chatId=6&showMembers=true")}}>
 				<UsersRound className="size-10 my-auto mx-auto" />
 			</button>
 		</div>
+	) : (
+		<ProfileChanger setOpen={setEditImage} useHook={useMutationPatchChat} otherData={{id: Number(selectedChat.id), name: chatName}} />
 	)
 }
 
@@ -457,6 +467,8 @@ function UploadImage() {
 		{name: "Upload image", Icon: File, clicked: uploadImage}
 	]
 
+	const [editImage, setEditImage] = useState<boolean>(false)
+
 	return (
 		<>
 			<button {...getReferenceProps()} ref={refs.setReference} className="my-auto ml-2 cursor-pointer" >
@@ -480,6 +492,9 @@ function UploadImage() {
 						))}
 					</div>
 				</div>
+			)}
+			{editImage && (
+				<ProfileChanger setOpen={setEditImage} useHook={useMutationPatchChat} otherData={{id: Number(selectedChat.id), name: chatName}} />
 			)}
 		</>
 	)

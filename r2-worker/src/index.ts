@@ -12,6 +12,7 @@
  */
 import z from 'zod';
 import {filetypemime} from "magic-bytes.js";
+import {randomUUID} from "node:crypto";
 
 export const R2EventSchema = z.object({
 	account: z.string(),
@@ -73,7 +74,8 @@ export default {
 				console.log("Invalid file type (magic bytes)");
 				return message.ack()
 			}
-			const destination = prefixDestinationRecord[t] + id;
+			const uuid = randomUUID();
+			const destination = prefixDestinationRecord[t] + uuid;
 			console.log(file.key, file.size, file.httpMetadata?.contentType)
 			const transformed = await (await env.IMAGES.input(new Blob([buffer]).stream()).transform({
 				width: 512,
@@ -84,13 +86,10 @@ export default {
 			if (f) await env.BUCKET.delete(destination);
 			await env.BUCKET.put(destination, transformed);
 			await env.BUCKET.delete(key);
-			console.log(`About to fetch: ${`https://${env.DESTINATION_DOMAIN}/api/objects/`},\n method: PATCH,\n Authorization token: ${String(env.CLOUDFLARE_WORKER_SECRET)},\n with key in the body being: {key: ${destination}\n, destination: ${destination}`)
-			await fetch(`https://${env.DESTINATION_DOMAIN}/api/objects/`, {
+			fetch(`https://${env.DESTINATION_DOMAIN}/api/objects/`, {
 				method: "PATCH",
 				headers: {"Authorization": String(env.CLOUDFLARE_WORKER_SECRET), "Content-Type": "application/json"},
-				body: JSON.stringify({key: String(destination)}),
-			}).then(res => {console.log(res.status); console.log(res.statusText);res.json()}).then(data => {
-				console.log(data);
+				body: JSON.stringify({destination: String(destination), metadata: value}),
 			})
 		}
 	}

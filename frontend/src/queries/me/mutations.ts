@@ -2,10 +2,10 @@ import {AlertEnum, getTanstackAlerts} from "../../utils/Alert.ts";
 import {useMutation} from "@tanstack/react-query";
 import {KnownErrorAlerts} from "../utils.ts";
 
-export const useMutationPicture = () => {
+export const useMutationUserPicture = () => {
 	const Alert = getTanstackAlerts();
 	return useMutation({
-		mutationFn: async (length: number) => {
+		mutationFn: async ({length} : {length: number}) => {
 			const nestRes = await fetch("/api/me/picture", {
 				method: "PATCH",
 				credentials: "include",
@@ -22,6 +22,7 @@ export const useMutationPicture = () => {
 			}
 
 			const data = await nestRes.json();
+			console.log("NEST DATA ", data);
 			if (!data?.url) {
 				return Alert("Upload error", AlertEnum.ERROR, "Unknown error occured");
 			}
