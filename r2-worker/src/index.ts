@@ -86,7 +86,8 @@ export default {
 			if (f) await env.BUCKET.delete(destination);
 			await env.BUCKET.put(destination, transformed);
 			await env.BUCKET.delete(key);
-			fetch(`https://${env.DESTINATION_DOMAIN}/api/objects/`, {
+			console.log("DESTINATION: ", destination);
+			const res = await fetch(`https://${env.DESTINATION_DOMAIN}/api/objects/`, {
 				method: "PATCH",
 				headers: {"Authorization": String(env.CLOUDFLARE_WORKER_SECRET), "Content-Type": "application/json"},
 				body: JSON.stringify({destination: String(destination), metadata: value}),
