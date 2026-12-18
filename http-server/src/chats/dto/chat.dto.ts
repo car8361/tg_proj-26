@@ -64,8 +64,6 @@ export class PatchMessagesDto {
 export class UpdateChatDto {
 	@Length(1, 64)
 	name: string;
-	@IsNumber()
-	length: number;
 }
 
 export class CreateMemberDto {
@@ -84,4 +82,9 @@ export class UpdateMemberDto {
 export class DeleteMemberDto {
 	@IsId()
 	targetId: bigint;
+}
+
+export class PatchPictureDto {
+	@IsNumber()
+	length: number;
 }

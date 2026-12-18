@@ -15,6 +15,7 @@ import {ParseBigintPipe} from "../common/decorators/parse-bigint-pipe/parse-bigi
 import {SessionUsername} from "../common/decorators/session-username/session-username.decorator.js";
 import type { Request } from "express";
 import {ObjectsService} from "../object/objects.service.js";
+import {PatchPictureDto} from "./dto/chat.dto.js";
 
 @Controller('chats')
 @UseGuards(SessionVerified)
@@ -139,10 +140,9 @@ export class ChatsController {
   @Roles(["OWNER", "ADMIN"])
   @HttpCode(204)
   async updateChat(@Body() body: UpdateChatDto, @Param('chatId', ParseBigintPipe) chatId: bigint) {
-    let { name, length } = body;
+    let { name } = body;
     await this.chatsService.updateChat(chatId, name);
-    const url = await this.objectService.getPresigned("cid", length);
-    return {success: true, url};
+    return {success: true};
   }
 
   @Delete("/:chatId")
@@ -161,11 +161,10 @@ export class ChatsController {
     return {success: true, privilage};
   }
 
-  /*@Patch("/:chatId/picture")
+  @Patch("/:chatId/picture")
   @HttpCode(200)
-  async patchChatPicture(@Param("chatId", ParseBigintPipe) chatId: bigint) {
-    const {path} = await this.objectService.uploadImage("grouppicture/");
-    await this.chatsService.changeImage(chatId, path);
+  async patchChatPicture(@Param("chatId", ParseBigintPipe) chatId: bigint, @Body() body: PatchPictureDto) {
+    const url = await this.objectService.getPresigned(`cid:${chatId}`, body.length);
     return {url: url};
-  }>*/
+  }
 }

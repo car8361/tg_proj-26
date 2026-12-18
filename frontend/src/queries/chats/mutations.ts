@@ -46,13 +46,15 @@ export const useMutationDeleteChat = () => {
 				method: "DELETE",
 				credentials: "include",
 			})
-			const v = KnownErrorAlerts[res.status];
-			if (v) {
-				Alert(
-					v.header,
-					v.type,
-					v.description
-				)
+			if (!res.ok) {
+				const v = KnownErrorAlerts[res.status];
+				if (v) {
+					Alert(
+						v.header,
+						v.type,
+						v.description
+					)
+				}
 			}
 			return res;
 		},
@@ -66,7 +68,7 @@ export const useMutationDeleteChat = () => {
 }
 export const useMutationSendMessage = () => {
 	const Alert = getTanstackAlerts();
-	useMutation({
+	return useMutation({
 		mutationFn: async ({chatId, message}: { chatId: string, message: string }) => {
 			const res = await fetch(`/api/chats/${chatId}/messages`, {
 				method: "POST",
@@ -74,13 +76,15 @@ export const useMutationSendMessage = () => {
 				headers: {"Content-Type": "application/json"},
 				body: JSON.stringify({message})
 			})
-			const v = KnownErrorAlerts[res.status];
-			if (v) {
-				Alert(
-					v.header,
-					v.type,
-					v.description
-				)
+			if (!res.ok) {
+				const v = KnownErrorAlerts[res.status];
+				if (v) {
+					Alert(
+						v.header,
+						v.type,
+						v.description
+					)
+				}
 			}
 			return res;
 		},
@@ -93,20 +97,22 @@ export const useMutationSendMessage = () => {
 }
 export const useMutationAddMembers = () => {
 	const Alert = getTanstackAlerts();
-	useMutation({
+	return useMutation({
 		mutationFn: async ({chatId, targetIds}: { chatId: string, targetIds: string[] }) => {
 			const res = await fetch(`/api/chats/${chatId}/members`, {
 				method: "POST",
 				headers: {"Content-Type": "application/json"},
 				body: JSON.stringify({targetIds})
 			})
-			const v = KnownErrorAlerts[res.status];
-			if (v) {
-				Alert(
-					v.header,
-					v.type,
-					v.description
-				)
+			if (!res.ok) {
+				const v = KnownErrorAlerts[res.status];
+				if (v) {
+					Alert(
+						v.header,
+						v.type,
+						v.description
+					)
+				}
 			}
 			return res;
 		},
@@ -117,21 +123,23 @@ export const useMutationAddMembers = () => {
 }
 export const useMutationPatchChat = () => {
 	const Alert = getTanstackAlerts();
-	useMutation({
-		mutationFn: async ({length, id, name}: {length: number, id: number, name: string}) => {
+	return useMutation({
+		mutationFn: async ({id, name}: {id: number, name: string}) => {
 			const res = await fetch(`/api/chats/${id}/`, {
 				method: "PATCH",
 				credentials: "include",
 				headers: {"Content-Type": "application/json"},
-				body: JSON.stringify({name, length})
+				body: JSON.stringify({name})
 			})
-			const v = KnownErrorAlerts[res.status];
-			if (v) {
-				Alert(
-					v.header,
-					v.type,
-					v.description
-				)
+			if (!res.ok) {
+				const v = KnownErrorAlerts[res.status];
+				if (v) {
+					Alert(
+						v.header,
+						v.type,
+						v.description
+					)
+				}
 			}
 			return res.json();
 		}
@@ -139,19 +147,21 @@ export const useMutationPatchChat = () => {
 }
 export const useMutationDeleteMessage = () => {
 	const Alert = getTanstackAlerts();
-	useMutation({
+	return useMutation({
 		mutationFn: async ({messageId, chatId}: { messageId: string, chatId: string }) => {
 			const res = await fetch(`/api/chats/messages/${messageId}`, {
 				method: "DELETE",
 				credentials: "include",
 			})
-			const v = KnownErrorAlerts[res.status];
-			if (v) {
-				Alert(
-					v.header,
-					v.type,
-					v.description
-				)
+			if (!res.ok) {
+				const v = KnownErrorAlerts[res.status];
+				if (v) {
+					Alert(
+						v.header,
+						v.type,
+						v.description
+					)
+				}
 			}
 			return res;
 		},
@@ -163,7 +173,7 @@ export const useMutationDeleteMessage = () => {
 }
 export const useMutationPatchMessage = () => {
 	const Alert = getTanstackAlerts();
-	useMutation({
+	return useMutation({
 		mutationFn: async ({messageId, chatId, message}: { messageId: string, chatId: string, message: string }) => {
 			const res = await fetch(`/api/chats/messages/${messageId}`, {
 				method: "PATCH",
@@ -171,13 +181,15 @@ export const useMutationPatchMessage = () => {
 				headers: {"Content-Type": "application/json"},
 				body: JSON.stringify({message: message})
 			})
-			const v = KnownErrorAlerts[res.status];
-			if (v) {
-				Alert(
-					v.header,
-					v.type,
-					v.description
-				)
+			if (!res.ok) {
+				const v = KnownErrorAlerts[res.status];
+				if (v) {
+					Alert(
+						v.header,
+						v.type,
+						v.description
+					)
+				}
 			}
 			return res;
 		},
@@ -189,21 +201,26 @@ export const useMutationPatchMessage = () => {
 }
 export const useMutationChatPicture = () => {
 	const Alert = getTanstackAlerts();
-	useMutation({
-		mutationFn: async ({file, chatId}: { file: Blob, chatId: string }) => {
+	return useMutation({
+		mutationFn: async ({length, chatId}: { length: number, chatId: string }) => {
 			const res = await fetch(`/api/chats/${chatId}/picture`, {
 				method: "PATCH",
 				credentials: "include",
+				headers: {"Content-Type": "application/json"},
+				body: JSON.stringify({length})
 			})
-			const v = KnownErrorAlerts[res.status];
-			if (v) {
-				Alert(
-					v.header,
-					v.type,
-					v.description
-				)
+			if (!res.ok) {
+				const v = KnownErrorAlerts[res.status];
+				if (v) {
+					Alert(
+						v.header,
+						v.type,
+						v.description
+					)
+				}
 			}
-			return
+			const data = await res.json();
+			return data.url;
 		},
 	})
 }

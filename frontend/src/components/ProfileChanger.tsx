@@ -6,7 +6,7 @@ import {Check, X} from "lucide-react";
 import {useMutation} from "@tanstack/react-query";
 import {useMutationChatPicture, useMutationPatchChat} from "../queries/chats/mutations.ts";
 
-function ProfileChanger({setOpen, setImage}: {setOpen: React.Dispatch<React.SetStateAction<boolean>>, setImage: React.Dispatch<React.SetStateAction<Blob | null>>}) {
+function ProfileChanger({setOpen, setHook}: {setOpen: React.Dispatch<React.SetStateAction<boolean>>, setHook: (image: Blob | null) => void}) {
 	const [, forceUpdate] = useReducer((x: number) => x + 1, 0);
 	const image = useRef<File | null>(null);
 	const [imageX, setImageX] = useState<number>(0);
@@ -84,7 +84,7 @@ function ProfileChanger({setOpen, setImage}: {setOpen: React.Dispatch<React.SetS
 			512,
 		);
 		canvas.toBlob(async (b) => {
-			setImage(b);
+			setHook(b);
 			setOpen(false);
 		}, "image/png", 1);
 	}

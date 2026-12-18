@@ -371,15 +371,22 @@ function ChatHeader({selectedChat} : {selectedChat: ChatBody}) {
 	}, [selectedChat]);
 
 	const [editImage, setEditImage] = useState(false);
-	const [image, setImage] = useState<Blob | null>(null);
 
+	const pchat = useMutationPatchChat();
 	const presigned = useMutationChatPicture();
 	const cloudflare = useMutationImageCloudflare();
 
+	const imageHook = async (image: Blob | null) => {
+		if (!image) return;
+		const url = await presigned.mutateAsync({length: image.size, chatId: selectedChat.id});
+		cloudflare.mutate({presigned: url, file: image});
+	}
+
 	const saveSettings = () => {
-		if (image) {
-			const url = presigned.mutate(image.size);
+		if (chatName !== selectedChat.name) {
+			pchat.mutate({id: Number(selectedChat.id), name: chatName});
 		}
+		setOpen(false);
 	}
 
 	return !editImage ? (
@@ -413,7 +420,7 @@ function ChatHeader({selectedChat} : {selectedChat: ChatBody}) {
 							<label>Chat name</label>
 							<input className="bg-gray-200 rounded-lg p-1 w-full"></input>
 							<div className={`w-full *:p-1 mt-5 flex flex-row gap-1 *:flex-1 *:rounded-lg *:cursor-pointer *:transition-all *:duration-200 *:hover:opacity-70`}>
-								<button className="bg-green-500 font-bold text-white" onClick={() => }>Submit</button>
+								<button className="bg-green-500 font-bold text-white" onClick={() => saveSettings()}>Submit</button>
 								<button className="bg-red-500 font-bold text-white " onClick={() => setOpen(false)}>Discard</button>
 							</div>
 						</div>
@@ -427,7 +434,7 @@ function ChatHeader({selectedChat} : {selectedChat: ChatBody}) {
 	) : (() => {
 		console.log("OOIehvurwazgt le ovginhMWÍECIUXKJWAN")
 		return (
-		<ProfileChanger setImage={setImage} setOpen={setEditImage} />
+		<ProfileChanger setHook={imageHook} setOpen={setEditImage} />
 		)
 	})()
 }

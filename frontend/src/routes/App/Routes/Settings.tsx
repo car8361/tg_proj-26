@@ -4,6 +4,8 @@ import React, {useEffect, useReducer, useRef, useState} from "react";
 import {useNavigate} from "react-router";
 import ProfileChanger from "../../../components/ProfileChanger.tsx";
 import {useMutationUserPicture} from "../../../queries/me/mutations.ts";
+import {getTanstackAlerts} from "../../../utils/Alert.ts";
+import {useMutationImageCloudflare} from "../../../queries/cloudflare/mutations.ts";
 
 export function Settings() {
 	const [activeChanges, setActiveChanges] = useState<string[]>([]);
@@ -21,6 +23,15 @@ export function Settings() {
 	}, [meLoading]);
 
 	const [uploadImage, setUploadImage] = useState(false);
+
+	const pic = useMutationUserPicture();
+	const cf = useMutationImageCloudflare();
+
+	const uploadHook = async (image: Blob | null) => {
+		if (!image) return;
+		const url = await pic.mutateAsync({length: image.size});
+		cf.mutate({presigned: url, file: image});
+	}
 
 	return meLoading ? (
 			<div className="flex flex-1 flex-row min-h-dvh w-full bg-gray-100">
@@ -67,7 +78,7 @@ export function Settings() {
 								</button>
 							</div>
 							{uploadImage && (
-								<ProfileChanger useHook={useMutationUserPicture} setOpen={setUploadImage} />
+								<ProfileChanger setHook={uploadHook} setOpen={setUploadImage} />
 							)}
 							<div className="flex flex-1 flex-col mt-5 min-w-0">
 								{displayError && (
