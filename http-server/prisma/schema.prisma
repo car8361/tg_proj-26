@@ -99,7 +99,16 @@ model Chat_message {
   chat_message_user_reference User @relation(fields: [user_id], references: [id], onDelete: Cascade)
   chat_message_chat_reference Chat @relation(fields: [chat_id], references: [id], onDelete: Cascade)
 
+  chatFiles Chat_file[]
+
   @@map("chat_messages")
+}
+model Chat_file {
+  id BigInt @id @default(autoincrement())
+  chat_message_id BigInt
+  path String
+
+  chat_file_chat_messafe_reference Chat_message @relation(fields: [chat_message_id], references: [id], onDelete: Cascade)
 }
 
 enum RelationshipType {

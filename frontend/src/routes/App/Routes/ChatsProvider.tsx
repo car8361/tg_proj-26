@@ -238,6 +238,8 @@ export function Chat({selectedChat, chatId, className} : {selectedChat: ChatBody
 	const [editingValue, setEditingValue] = useState<string>("");
 	const updateMessage = useMutationPatchMessage();
 
+	const [attachments, setAttachments] = useState<{name: string, file: Blob}[]>([]);
+
 	return (
 		<div className={`flex flex-1 flex-col font-bold relative ${className} max-h-dvh overflow-y-scroll`}>
 			<ChatHeader selectedChat={selectedChat} />
@@ -261,30 +263,47 @@ export function Chat({selectedChat, chatId, className} : {selectedChat: ChatBody
 					</button>
 				)}
 			</div>
-			<div className="flex gap-2 h-6dvh min-h-[50px] bg-white border border-gray-700 m-5 rounded-xl">
-				<UploadImage/>
-				<input className="flex flex-1 min-w-0 outline-none"
-					   ref={inputRef}
-					   value={inputValue}
-					   onChange={(e) => setInputValue(e.currentTarget.value)}
-					   onKeyDown={(e) => {
-					if (e.key === "Enter") {
-						if (e.currentTarget.value.length > 0)
-						{
-							sendMessage.mutate({
-								message: e.currentTarget.value,
-								chatId: chatId
-							});
-							setInputValue("");
+			<div className="flex flex-col gap-2 h-fit bg-white border border-gray-700 m-5 rounded-xl px-2 shadow-xl">
+				{attachments.length > 0 && (<div className="flex flex-wrap gap-2">
+					{attachments.map((attachment, i) => (
+						<div className="flex flex-col w-50 h-50 bg-gray-100 rounded-lg relative p-2">
+							<button className="ml-auto mb-auto absolute top-1 right-1 cursor-pointer"
+									onClick={() => {
+										setAttachments(v => v.filter(x => x.name !== attachment.name));
+									}}
+							>
+								<X/>
+							</button>
+							<File className="size-auto" />
+							<p className="text-nowrap truncate mt-auto">{attachment.name}</p>
+						</div>
+					))}
+				</div>)}
+				<div className="flex flex-row flex-1">
+					<UploadMenu setAttachments={setAttachments} />
+					<input className="flex flex-1 min-w-0 outline-none"
+						   ref={inputRef}
+						   value={inputValue}
+						   onChange={(e) => setInputValue(e.currentTarget.value)}
+						   onKeyDown={(e) => {
+						if (e.key === "Enter") {
+							if (e.currentTarget.value.length > 0)
+							{
+								sendMessage.mutate({
+									message: e.currentTarget.value,
+									chatId: chatId
+								});
+								setInputValue("");
+							}
 						}
-					}
-				}} />
-				<button className="my-auto cursor-pointer group" onClick={() => {if (inputValue.length > 0)  {sendMessage.mutate({message: inputValue, chatId: chatId}); setInputValue("");}}}>
-					<SendHorizonal className="lg:size-10 size-8 mr-2 group-hover:translate-x-2 group-hover:scale-110 transition-all duration-75" />
-				</button>
-				<button ref={refs.setReference} {...getReferenceProps()} className="my-auto mr-2 cursor-pointer group" onClick={() => setEmojisActive(v => !v)}>
-					<FaceSlightlySmilingPlus className="lg:size-10 size-8 group-hover:animate-wiggly" />
-				</button>
+					}} />
+					<button className="my-auto cursor-pointer group" onClick={() => {if (inputValue.length > 0)  {sendMessage.mutate({message: inputValue, chatId: chatId}); setInputValue("");}}}>
+						<SendHorizonal className="lg:size-10 size-8 mr-2 group-hover:translate-x-2 group-hover:scale-110 transition-all duration-75" />
+					</button>
+					<button ref={refs.setReference} {...getReferenceProps()} className="my-auto mr-2 cursor-pointer group" onClick={() => setEmojisActive(v => !v)}>
+						<FaceSlightlySmilingPlus className="lg:size-10 size-8 group-hover:animate-wiggly" />
+					</button>
+				</div>
 				{isMounted && (
 					<div ref={refs.setFloating} {...getFloatingProps()} style={floatingStyles} className="w-[75%] h-[50%] z-51">
 						<div data-status={status} className={`flex w-full h-full flex-col bg-white rounded-2xl
@@ -439,7 +458,7 @@ function ChatHeader({selectedChat} : {selectedChat: ChatBody}) {
 	})()
 }
 
-function UploadImage() {
+function UploadMenu({setAttachments} : {setAttachments: React.Dispatch<React.SetStateAction<{name: string, file: Blob}[]>>}) {
 	const [open, setOpen] = useState<boolean>(false);
 	const {refs, floatingStyles, context} = useFloating({
 		placement: "top-start",
@@ -468,7 +487,7 @@ function UploadImage() {
 		duration: 50,
 	})
 
-	const uploadImage = () => {
+	const uploadFile = () => {
 		console.log("uploadImage");
 		const input = document.createElement("input");
 		input.type = "file";
@@ -476,7 +495,7 @@ function UploadImage() {
 		input.onchange = (e) => {
 			if (!input.files) return;
 			const f = input.files[0];
-
+			setAttachments(v => [...v, {name: f.name, file: f}]);
 			input.remove();
 		}
 		input.oncancel = () => {
@@ -486,7 +505,7 @@ function UploadImage() {
 	}
 
 	const buttonOptions: {name: string, Icon: React.ElementType, clicked: () => void}[] = [
-		{name: "Upload image", Icon: File, clicked: uploadImage}
+		{name: "Upload image", Icon: File, clicked: uploadFile}
 	]
 
 	return (
