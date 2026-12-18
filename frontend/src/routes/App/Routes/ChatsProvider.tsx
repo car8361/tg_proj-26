@@ -36,6 +36,7 @@ import type {ChatMembersData} from "../../../queries/chats/types.ts";
 import {useMessageStorage} from "../../../MessageStorage.ts";
 import type { ChatBody } from "../../../queries/chats/types.ts";
 import ProfileChanger from "../../../components/ProfileChanger.tsx";
+import {useMutationImageCloudflare} from "../../../queries/cloudflare/mutations.ts";
 
 export function Members({selectedChat, chatId, className} : {selectedChat: { name: string }, chatId: string | null, className?: string}) {
 	const [searchValue, setSearchValue] = useState("");
@@ -370,8 +371,18 @@ function ChatHeader({selectedChat} : {selectedChat: ChatBody}) {
 	}, [selectedChat]);
 
 	const [editImage, setEditImage] = useState(false);
+	const [image, setImage] = useState<Blob | null>(null);
 
-	return editImage ? (
+	const presigned = useMutationChatPicture();
+	const cloudflare = useMutationImageCloudflare();
+
+	const saveSettings = () => {
+		if (image) {
+			const url = presigned.mutate(image.size);
+		}
+	}
+
+	return !editImage ? (
 		<div className="flex flex-row border-y border-y-white  sticky top-0 bg-gray-100 z-50 p-1">
 			<button className="cursor-pointer bg-white group transition-all duration-150 px-2 rounded-r-full lg:hidden" onClick={() => {navigate("/chats");}}>
 				<ChevronLeft className="size-10 group-hover:-translate-x-1" />
@@ -397,12 +408,12 @@ function ChatHeader({selectedChat} : {selectedChat: ChatBody}) {
 						`}>
 							<h2 className="lg:text-2xl">Edit group</h2>
 							<img src={selectedChat.picture} className={`h-30 border rounded-full aspect-square m-5 hover:opacity-50 transition-all duration-200 hover:cursor-pointer`}
-								 onClick={() => setEditImage(false)}
+								 onClick={() => setEditImage(true)}
 							/>
 							<label>Chat name</label>
 							<input className="bg-gray-200 rounded-lg p-1 w-full"></input>
 							<div className={`w-full *:p-1 mt-5 flex flex-row gap-1 *:flex-1 *:rounded-lg *:cursor-pointer *:transition-all *:duration-200 *:hover:opacity-70`}>
-								<button className="bg-green-500 font-bold text-white">Submit</button>
+								<button className="bg-green-500 font-bold text-white" onClick={() => }>Submit</button>
 								<button className="bg-red-500 font-bold text-white " onClick={() => setOpen(false)}>Discard</button>
 							</div>
 						</div>
@@ -413,9 +424,12 @@ function ChatHeader({selectedChat} : {selectedChat: ChatBody}) {
 				<UsersRound className="size-10 my-auto mx-auto" />
 			</button>
 		</div>
-	) : (
-		<ProfileChanger setOpen={setEditImage} useHook={useMutationPatchChat} otherData={{id: Number(selectedChat.id), name: chatName}} />
-	)
+	) : (() => {
+		console.log("OOIehvurwazgt le ovginhMWÍECIUXKJWAN")
+		return (
+		<ProfileChanger setImage={setImage} setOpen={setEditImage} />
+		)
+	})()
 }
 
 function UploadImage() {
@@ -448,6 +462,7 @@ function UploadImage() {
 	})
 
 	const uploadImage = () => {
+		console.log("uploadImage");
 		const input = document.createElement("input");
 		input.type = "file";
 		input.size = 1;
@@ -466,8 +481,6 @@ function UploadImage() {
 	const buttonOptions: {name: string, Icon: React.ElementType, clicked: () => void}[] = [
 		{name: "Upload image", Icon: File, clicked: uploadImage}
 	]
-
-	const [editImage, setEditImage] = useState<boolean>(false)
 
 	return (
 		<>
@@ -493,12 +506,10 @@ function UploadImage() {
 					</div>
 				</div>
 			)}
-			{editImage && (
-				<ProfileChanger setOpen={setEditImage} useHook={useMutationPatchChat} otherData={{id: Number(selectedChat.id), name: chatName}} />
-			)}
 		</>
 	)
 }
+
 
 type Message = {
 	id: string

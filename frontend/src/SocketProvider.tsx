@@ -49,8 +49,11 @@ function SocketProvider({children}: {children: ReactNode}) {
 			console.log("DISCONNECTED, BODY: ", b);
 		}
 		const onConenctError = (e: Error) => {
+			//temporarily for dev purposes removed
+			/*
 			console.log("\n\n\nWS ERROR:\n\n\n", e);
 			console.log(e);
+			 */
 		}
 		socket.once("connect", onConnect);
 		socket.on("disconnect", onDisconnect);

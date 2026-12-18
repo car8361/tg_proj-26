@@ -6,7 +6,7 @@ import {Check, X} from "lucide-react";
 import {useMutation} from "@tanstack/react-query";
 import {useMutationChatPicture, useMutationPatchChat} from "../queries/chats/mutations.ts";
 
-function ProfileChanger({useHook, setOpen, otherData}: {useHook: typeof useMutationUserPicture | typeof useMutationPatchChat, setOpen: React.Dispatch<React.SetStateAction<boolean>>, otherData?: {id: number, name: string}}) {
+function ProfileChanger({setOpen, setImage}: {setOpen: React.Dispatch<React.SetStateAction<boolean>>, setImage: React.Dispatch<React.SetStateAction<Blob | null>>}) {
 	const [, forceUpdate] = useReducer((x: number) => x + 1, 0);
 	const image = useRef<File | null>(null);
 	const [imageX, setImageX] = useState<number>(0);
@@ -43,9 +43,6 @@ function ProfileChanger({useHook, setOpen, otherData}: {useHook: typeof useMutat
 	const mouseDownPosition = useRef<{ x: number, y: number }>({x: 0,y: 0});
 
 	const [scale, setScale] = useState(1);
-
-	const imageMut = useHook();
-	const cloudflareMut = useMutationImageCloudflare();
 
 	const pfpRef = useRef<HTMLImageElement>(null);
 
@@ -87,18 +84,9 @@ function ProfileChanger({useHook, setOpen, otherData}: {useHook: typeof useMutat
 			512,
 		);
 		canvas.toBlob(async (b) => {
-			image.current = null;
-			forceUpdate();
-			if (!b) {console.log("BLOB NULL"); return;}
-			if (useHook === useMutationPatchChat && !otherData) return;
-			const p = otherData ? otherData : {id: 0, name: ""};
-			const presigned = await imageMut.mutateAsync({length: b.size, ...p});
-			forceUpdate();
-			console.log("GONNA FETCH CLOUDFLARE")
-			await cloudflareMut.mutateAsync({presigned: presigned, file: b});
-
+			setImage(b);
+			setOpen(false);
 		}, "image/png", 1);
-		setOpen(false);
 	}
 
 	const onDiscard = () => {
