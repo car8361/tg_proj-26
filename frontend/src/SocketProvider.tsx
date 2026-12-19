@@ -15,9 +15,9 @@ const socket = import.meta.env.VITE_DEV === "true" ?
 });
 
 const wsEndpoints = [
-	{"url": "chats:messages:sent", "func": (data: ChatMessage) => {appendMessage(data)}},
-	{"url": "chats:messages:delete", "func": (data: ChatMessage) => {deleteMessage(data)} }, //SS CHANGE REQUIRED
-	{"url": "chats:messages:update", "func": (data: ChatMessage) => {changeMessage(data)} }, //SS CHANGE REQUIRED
+	{"url": "chats:messages:sent", "func": (data: ChatMessage) => {appendMessage(data)}}, //needs optimalization (maybe caching users and user id search on FE)
+	{"url": "chats:messages:delete", "func": (data: ChatMessage) => {deleteMessage(data)} },
+	{"url": "chats:messages:update", "func": (data: ChatMessage) => {changeMessage(data)} },
 	{"url": "chats:update", "func": (data: { chatId: string, name: string }) => {} },
 	{"url": "chats:delete", "func": (data: { chatId: string}) => {} },
 	{"url": "chats:members:add", "func": (data: { chatId: string }) => { queryClient.invalidateQueries({queryKey: ["chat_members", data.chatId]})} },
@@ -56,7 +56,7 @@ function SocketProvider({children}: {children: ReactNode}) {
 			console.log("\n\n\nWS ERROR:\n\n\n", e);
 			console.log(e);
 		}
-		socket.once("connect", onConnect);
+		socket.on("connect", onConnect);
 		socket.on("disconnect", onDisconnect);
 		socket.on("connect_error", onConenctError);
 		wsEndpoints.map((o) => {

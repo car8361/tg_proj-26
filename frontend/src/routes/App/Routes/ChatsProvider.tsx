@@ -5,7 +5,30 @@ import {
 	useQueryChatUserPrivilages
 } from "../../../queries/chats/queries.ts";
 
-import {Check, File, Plus, UsersRound, X, ChevronDown, ChevronLeft, SendHorizonal, FaceSlightlySmilingPlus, Search, FaceSlightlySmiling, Leaf, Soup, Activity, TrainHighSpeed, LampDesk, Asterisk, Flag, Motorbike, Pencil, Trash} from "lucide-react";
+import {
+	Check,
+	File,
+	Plus,
+	UsersRound,
+	X,
+	ChevronDown,
+	ChevronLeft,
+	SendHorizonal,
+	FaceSlightlySmilingPlus,
+	Search,
+	FaceSlightlySmiling,
+	Leaf,
+	Soup,
+	Activity,
+	TrainHighSpeed,
+	LampDesk,
+	Asterisk,
+	Flag,
+	Motorbike,
+	Pencil,
+	Trash,
+	UserRoundMinus, UserStar, UserRoundX, UserRoundPlus
+} from "lucide-react";
 import {act, useEffect, useMemo, useRef, useState} from "react";
 import {useNavigate, useParams, useSearchParams} from "react-router";
 import React from "react";
@@ -128,11 +151,17 @@ function ChatMember({member} : {member: {
 		initial: {opacity: 0, transform: 'scale(0.95)'},
 	})
 
+	const options = [
+		{name: "Promote", Icon: UserRoundPlus, click: () => {}},
+		{name: "Demote", Icon: UserRoundMinus, click: () => {}},
+		{name: "Throw out", Icon: UserRoundX, click: () => {}},
+	]
+
 	return (
 		<>
 			<div className="bg-white rounded-xl md:hover:bg-gray-200">
 				<div className="flex flex-row p-2">
-					<img src={member.picture} alt="pfp" className="rounded-full aspect-square h-15" />
+					<img src={member.picture} className="rounded-full aspect-square h-15 bg-gray-100" />
 					<div className="mb-auto ml-2 overflow-hidden">
 						<h2 className="truncate">{member.display_name}</h2>
 						<p className="truncate text-gray-500">@{member.username}</p>
@@ -153,7 +182,14 @@ function ChatMember({member} : {member: {
 				>
 					<div
 						style={styles}
-						className="w-50 h-50 bg-gray-100">Hi</div>
+						className="w-50 bg-white border border-gray-700 rounded-lg h-fit w-fit p-1">
+						{options.map(({name, Icon, click}, i) => (
+							<button className="w-full h-10 hover:bg-gray-200 cursor-pointer flex justify-end gap-2 p-2">
+								<p className="truncate my-auto font-bold">{name}</p>
+								<Icon className="size-auto"></Icon>
+							</button>
+						))}
+					</div>
 				</div>
 			)}
 		</>
@@ -208,9 +244,13 @@ export function Chat({selectedChat, chatId, className} : {selectedChat: ChatBody
 
 	const initScroll = useRef(false);
 
+	const [attachments, setAttachments] = useState<{name: string, file: Blob}[]>([]);
+
 	useEffect(() => {
-		if (!initScroll.current) {inputRef.current?.scrollIntoView({ behavior: "instant" }); setFastScrollVisible(false); initScroll.current = false;}
-	}, [messages]);
+		//if (!initScroll.current) { }
+		console.log("SCROLLOejiavmwthweljainm is")
+		inputRef.current?.scrollIntoView({ behavior: "instant" }); setFastScrollVisible(false); initScroll.current = false;
+	}, [messages, attachments]);
 
 	useEffect(() => {
 		const onKeyDownDown = (e: KeyboardEvent) => {
@@ -244,8 +284,6 @@ export function Chat({selectedChat, chatId, className} : {selectedChat: ChatBody
 	const [editingValue, setEditingValue] = useState<string>("");
 	const updateMessage = useMutationPatchMessage();
 
-	const [attachments, setAttachments] = useState<{name: string, file: Blob}[]>([]);
-
 	return (
 		<div className={`flex flex-1 flex-col font-bold relative ${className} max-h-dvh overflow-y-scroll`}>
 			<ChatHeader selectedChat={selectedChat} />
@@ -269,7 +307,7 @@ export function Chat({selectedChat, chatId, className} : {selectedChat: ChatBody
 					</button>
 				)}
 			</div>
-			<div className="flex flex-col gap-2 h-fit bg-white border border-gray-700 m-5 rounded-xl px-2 shadow-xl">
+			<div className="flex flex-col h-fit bg-white border border-gray-700 m-5 rounded-xl shadow-xl p-1">
 				{attachments.length > 0 && (<div className="flex flex-wrap gap-2">
 					{attachments.map((attachment, i) => (
 						<div className="flex flex-col w-50 h-50 bg-gray-100 rounded-lg relative p-2">
@@ -285,7 +323,7 @@ export function Chat({selectedChat, chatId, className} : {selectedChat: ChatBody
 						</div>
 					))}
 				</div>)}
-				<div className="flex flex-row flex-1 p-2">
+				<div className="flex flex-row flex-1">
 					<UploadMenu setAttachments={setAttachments} />
 					<input className="flex flex-1 min-w-0 outline-none"
 						   ref={inputRef}
@@ -303,10 +341,10 @@ export function Chat({selectedChat, chatId, className} : {selectedChat: ChatBody
 							}
 						}
 					}} />
-					<button className="my-auto cursor-pointer group" onClick={() => {if (inputValue.length > 0)  {sendMessage.mutate({message: inputValue, chatId: chatId}); setInputValue("");}}}>
-						<SendHorizonal className="lg:size-10 size-8 mr-2 group-hover:translate-x-2 group-hover:scale-110 transition-all duration-75" />
+					<button className="my-auto cursor-pointer group transition-all duration-75 hover:bg-gray-200 rounded-lg p-1" onClick={() => {if (inputValue.length > 0)  {sendMessage.mutate({message: inputValue, chatId: chatId}); setInputValue("");}}}>
+						<SendHorizonal className="lg:size-10 size-8" />
 					</button>
-					<button ref={refs.setReference} {...getReferenceProps()} className="my-auto mr-2 cursor-pointer group" onClick={() => setEmojisActive(v => !v)}>
+					<button ref={refs.setReference} {...getReferenceProps()} className="my-auto cursor-pointer group duration-75 hover:bg-gray-200 rounded-lg p-1" onClick={() => setEmojisActive(v => !v)}>
 						<FaceSlightlySmilingPlus className="lg:size-10 size-8 group-hover:animate-wiggly" />
 					</button>
 				</div>
@@ -413,7 +451,7 @@ function ChatHeader({selectedChat} : {selectedChat: ChatBody}) {
 	}
 
 	return !editImage ? (
-		<div className="flex flex-row border-y border-y-white  sticky top-0 bg-gray-100 z-50 p-1">
+		<div className="flex flex-row border-y border-y-white  sticky top-0 bg-gray-100 z-50 p-1 justify-between">
 			<button className="cursor-pointer bg-white group transition-all duration-150 px-2 rounded-r-full lg:hidden" onClick={() => {navigate("/chats");}}>
 				<ChevronLeft className="size-10 group-hover:-translate-x-1" />
 			</button>
@@ -454,12 +492,9 @@ function ChatHeader({selectedChat} : {selectedChat: ChatBody}) {
 				<UsersRound className="size-10 my-auto mx-auto" />
 			</button>
 		</div>
-	) : (() => {
-		console.log("OOIehvurwazgt le ovginhMWÍECIUXKJWAN")
-		return (
+	) : (
 		<ProfileChanger setHook={imageHook} setOpen={setEditImage} />
 		)
-	})()
 }
 
 function UploadMenu({setAttachments} : {setAttachments: React.Dispatch<React.SetStateAction<{name: string, file: Blob}[]>>}) {
@@ -514,7 +549,7 @@ function UploadMenu({setAttachments} : {setAttachments: React.Dispatch<React.Set
 
 	return (
 		<>
-			<button {...getReferenceProps()} ref={refs.setReference} className="my-auto ml-2 cursor-pointer" >
+			<button {...getReferenceProps()} ref={refs.setReference} className="my-auto cursor-pointer hover:bg-gray-200 rounded-lg p-1" >
 				<Plus className="lg:size-10 size-8"/>
 			</button>
 			{isMounted && (
@@ -585,9 +620,11 @@ function ChatMessage({message, user} : {message: Message, user: MeData | undefin
 
 	const UpdateMessage = () => updateMessage.mutate({messageId: message.id, chatId: message.chat_id, message: editingContent});
 
+	const [hovering, setHovering] = useState(false);
+
 	return user ? (
 		<>
-		<div className="flex flex-row w-full hover:bg-gray-100 group">
+		<div className="flex flex-row w-full hover:bg-gray-100 group" onMouseEnter={() => setHovering(true)} onMouseLeave={() => setHovering(false)}>
 			<div className="flex flex-row gap-2 w-[90%] mx-auto max-w-full overflow-hidden my-4">
 				<img src={message.picture} className="rounded-full aspect-square h-10" />
 				<div className="flex flex-col gap-2 lg:text-2xl">
@@ -612,7 +649,7 @@ function ChatMessage({message, user} : {message: Message, user: MeData | undefin
 						</div>
 					)}
 				</div>
-				{message.user_id === user.id && (
+				{message.user_id === user.id && hovering && (
 					<button ref={refs.setReference} {...getReferenceProps()} className="ml-auto mb-auto cursor-pointer">
 						···
 					</button>

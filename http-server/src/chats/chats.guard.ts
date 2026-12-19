@@ -133,12 +133,45 @@ export class IsHigherPriority implements CanActivate {
 			},
 			select: {user_id: true, privilage: true},
 		})
-		if (!users || users.length < 2) {
+		const sr = users.find(user => user.user_id === userId);
+		const tr = users.find(user => user.user_id === targetId);
+		if (!sr || !tr) {
+			return false;
+		}
+		if (sr.privilage > tr.privilage) {
+			return false;
+		}
+		return true;
+	}
+}
+
+/*
+if (!users || users.length < 2) {
 			return false;
 		}
 		const RequestorIndex = users[0].user_id === userId ? 0 : 1;
 		const OtherIndex = users[0].user_id === targetId ? 0 : 1
 		if (users[RequestorIndex].privilage <= users[OtherIndex].privilage) {
+			return false;
+		}
+ */
+
+
+@Injectable()
+export class IsHigherThanNewRole implements CanActivate {
+	constructor(private readonly conn: PrismaService) {}
+	async canActivate(context: ExecutionContext) {
+		const req = context.switchToHttp().getRequest();
+		const newRole = req.body.newRole;
+		const uid = req.session.user_id;
+		const cid = req.params.chat_id;
+		if (!newRole || !uid || !cid) return false;
+		const q = await this.conn.chat_user.findFirst({
+			where: {chat_id: cid, user_id: uid},
+			select: {privilage: true}
+		})
+		if (!q) return false;
+		if (q.privilage <= newRole) {
 			return false;
 		}
 		return true;

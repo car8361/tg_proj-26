@@ -1,5 +1,5 @@
 import {useMutation} from "@tanstack/react-query";
-import {ChatType, KnownErrorAlerts, statusWithMessage} from "../utils.ts";
+import {ChatType, KnownErrorAlerts, PrivilageEnum, statusWithMessage} from "../utils.ts";
 import {queryClient} from "../../queryClient.ts";
 import {useNavigate} from "react-router";
 import {getTanstackAlerts} from "../../utils/Alert.ts";
@@ -88,11 +88,6 @@ export const useMutationSendMessage = () => {
 			}
 			return res;
 		},
-		onSuccess: (res, {chatId}) => {
-			if (res.ok) {
-				queryClient.invalidateQueries({queryKey: ["chat_messages", chatId]});
-			}
-		}
 	})
 }
 export const useMutationAddMembers = () => {
@@ -223,4 +218,25 @@ export const useMutationChatPicture = () => {
 			return data.url;
 		},
 	})
+}
+
+export const useMutatitionUpdateChatMember = () => {
+	const Alert = getTanstackAlerts();
+	return useMutation({
+		mutationFn: async ({chatId, userId, newRole} : {chatId: string, userId: string, newRole: PrivilageEnum}) => {
+			const res = await fetch(`/api/${chatId}/members`, {
+				method: "PATCH",
+				credentials: "include",
+				headers: {"Content-Type": "application/json"},
+				body: JSON.stringify({userId, newRole})
+			})
+			if (!res.ok) {
+				const v = KnownErrorAlerts[res.status];
+				if (v) {
+					Alert(v.header, v.type, v.description)
+				}
+			}
+			return;
+		}
+	});
 }

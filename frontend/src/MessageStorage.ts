@@ -33,12 +33,12 @@ export const changeMessage = (message: ChatMessage) => {
 
 export const deleteMessage = (message: ChatMessage) => {
 	const i = chatMessages[message.id].findIndex(v => v.id === message.id);
-	chatMessages[message.id].splice(i, 1);
+	chatMessages[message.id] = chatMessages[message.id].splice(i, 1);
 	notify();
 }
 
 export const appendMessage = (message: ChatMessage) => {
-	chatMessages[message.chat_id].push(message);
+	chatMessages[message.chat_id] = [...chatMessages[message.chat_id], message];
 	notify();
 }
 

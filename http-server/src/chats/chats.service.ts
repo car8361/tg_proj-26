@@ -49,7 +49,7 @@ export class ChatsService {
 			picture: i.chat_message_user_reference.picture,
 		};
 		let roomIds = this.usersRowToEmitField(users); // USERID FILTRING WEBSOCKETS
-		this.gateway.emitMessageToRoom(roomIds, "chats:messages:sent", Object.fromEntries(Object.entries(r).map(([key, value]) => ([key, value.toString()]))));
+		this.gateway.emitMessageToRoom(roomIds, "chats:messages:sent", Object.fromEntries(Object.entries(r).map(([key, value]) => typeof value === "bigint" ? ([key, value.toString()]) : ([key, value]))));
 		return;
 	}
 
@@ -85,7 +85,7 @@ export class ChatsService {
 				display_name: m.chat_message_user_reference.display_name,
 				picture: m.chat_message_user_reference.picture,
 			};
-			this.gateway.emitMessageToRoom(userIds, "chats:messages:delete", Object.fromEntries(Object.entries(r).map(([key, value]) => ([key, value.toString()]))));
+			this.gateway.emitMessageToRoom(userIds, "chats:messages:delete", Object.fromEntries(Object.entries(r).map(([key, value]) => typeof value === "bigint" ? ([key, value.toString()]) : ([key, value]))));
 
 		} catch (err) {
 			if (err instanceof Prisma.PrismaClientKnownRequestError) {
@@ -140,7 +140,7 @@ export class ChatsService {
 				picture: m.chat_message_user_reference.picture,
 			};
 			this.gateway.emitMessageToRoom(roomIds, "chats:messages:update", {
-				message:  Object.fromEntries(Object.entries(r).map(([key, value]) => ([key, value.toString()])))
+				message:  Object.fromEntries(Object.entries(r).map(([key, value]) => typeof value === "bigint" ? ([key, value.toString()]) : ([key, value])))
 			});
 		} catch (err) {
 			if (err instanceof Prisma.PrismaClientKnownRequestError) {
@@ -442,6 +442,13 @@ export class ChatsService {
 		})
 		return result!.privilage;
 	}
+
+	/*private async systemMessage(chatId: bigint, message: string) {
+		const users = await this.conn.chat_user.findMany({
+			where: { chat_id: chatId },
+		})
+
+	}*/
 
 	async changeImage(chatId: bigint, path: string) {
 		await this.conn.chat.update({
