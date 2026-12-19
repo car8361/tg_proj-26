@@ -1,4 +1,4 @@
-import {useSyncExternalStore} from "react";
+import {useEffect, useSyncExternalStore} from "react";
 import type {ChatMessage} from "./queries/chats/types.ts";
 import {useQueryChatMessages} from "./queries/chats/queries.ts";
 
@@ -19,15 +19,35 @@ const getSnapshot = () => {
 	return chatMessages;
 }
 
-export const appendMessage = (message: ChatMessage) => {
-	chatMessages[message.chat_id].push(message);
+const notify = () => {
 	for (const l of listeners) {
 		l();
 	}
 }
 
+export const changeMessage = (message: ChatMessage) => {
+	const i = chatMessages[message.id].findIndex(v => v.id === message.id);
+	chatMessages[message.id][i] = message;
+	notify();
+}
+
+export const deleteMessage = (message: ChatMessage) => {
+	const i = chatMessages[message.id].findIndex(v => v.id === message.id);
+	chatMessages[message.id].splice(i, 1);
+	notify();
+}
+
+export const appendMessage = (message: ChatMessage) => {
+	chatMessages[message.chat_id].push(message);
+	notify();
+}
+
 export const useMessageStorage = (chatId: string) => {
 	const {data: chatMsgsData} = useQueryChatMessages(chatId, !chatMessages[chatId]);
-	chatMessages[chatId] = chatMsgsData?.messages ?? garbageField;
+	useEffect(() => {
+		if (!chatMessages) return;
+		chatMessages[chatId] = chatMsgsData?.messages ?? garbageField;
+		notify();
+	}, [chatId, chatMsgsData]);
 	return useSyncExternalStore(subscribe, () => chatMessages[chatId]);
 }

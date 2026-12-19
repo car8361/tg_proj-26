@@ -37,6 +37,8 @@ import {useMessageStorage} from "../../../MessageStorage.ts";
 import type { ChatBody } from "../../../queries/chats/types.ts";
 import ProfileChanger from "../../../components/ProfileChanger.tsx";
 import {useMutationImageCloudflare} from "../../../queries/cloudflare/mutations.ts";
+import type {MeData} from "../../../queries/me/types.ts";
+import {useQueryMe} from "../../../queries/me/queries.ts";
 
 export function Members({selectedChat, chatId, className} : {selectedChat: { name: string }, chatId: string | null, className?: string}) {
 	const [searchValue, setSearchValue] = useState("");
@@ -211,7 +213,10 @@ export function Chat({selectedChat, chatId, className} : {selectedChat: ChatBody
 	}, [messages]);
 
 	useEffect(() => {
-		const onKeyDownDown = () => inputRef.current?.focus();
+		const onKeyDownDown = (e: KeyboardEvent) => {
+			if ((e.target as HTMLElement).closest('input')) return;
+			inputRef.current?.focus();
+		}
 		document.addEventListener("keydown", onKeyDownDown);
 		return () => document.removeEventListener("keydown", onKeyDownDown);
 	}, [])
@@ -231,6 +236,7 @@ export function Chat({selectedChat, chatId, className} : {selectedChat: ChatBody
 	const emojiDivRef = useRef<HTMLDivElement>(null);
 
 	const {data: userData} = useQueryAuth();
+	const {data: meData} = useQueryMe();
 
 	const deleteMessage = useMutationDeleteMessage();
 	const [confirmDeleteMessage, setConfirmDeleteMessage] = useState<boolean>(false);
@@ -247,7 +253,7 @@ export function Chat({selectedChat, chatId, className} : {selectedChat: ChatBody
 				<div className="flex flex-col">
 					{messages && messages.length > 0 ?
 						messages.map((c, i) => (
-							<ChatMessage message={c} username={userData!.username} /> //possible crash point
+							<ChatMessage message={c} user={meData} /> //possible crash point
 						))
 						: (
 							<h2 className="mx-auto my-auto text-4xl text-balance text-center">No chat messages!</h2>
@@ -279,7 +285,7 @@ export function Chat({selectedChat, chatId, className} : {selectedChat: ChatBody
 						</div>
 					))}
 				</div>)}
-				<div className="flex flex-row flex-1">
+				<div className="flex flex-row flex-1 p-2">
 					<UploadMenu setAttachments={setAttachments} />
 					<input className="flex flex-1 min-w-0 outline-none"
 						   ref={inputRef}
@@ -384,10 +390,8 @@ function ChatHeader({selectedChat} : {selectedChat: ChatBody}) {
 	const {isMounted, status} = useTransitionStatus(context, {
 		duration: 50,
 	});
-	const [chatName, setChatName] = useState<string>("");
-	useEffect(() => {
-		setChatName(chatName);
-	}, [selectedChat]);
+
+	const [chatName, setChatName] = useState<string>(selectedChat.name);
 
 	const [editImage, setEditImage] = useState(false);
 
@@ -437,7 +441,7 @@ function ChatHeader({selectedChat} : {selectedChat: ChatBody}) {
 								 onClick={() => setEditImage(true)}
 							/>
 							<label>Chat name</label>
-							<input className="bg-gray-200 rounded-lg p-1 w-full"></input>
+							<input className="bg-gray-200 rounded-lg p-1 w-full" value={chatName} onChange={(e) => setChatName(e.currentTarget.value)}></input>
 							<div className={`w-full *:p-1 mt-5 flex flex-row gap-1 *:flex-1 *:rounded-lg *:cursor-pointer *:transition-all *:duration-200 *:hover:opacity-70`}>
 								<button className="bg-green-500 font-bold text-white" onClick={() => saveSettings()}>Submit</button>
 								<button className="bg-red-500 font-bold text-white " onClick={() => setOpen(false)}>Discard</button>
@@ -540,6 +544,7 @@ function UploadMenu({setAttachments} : {setAttachments: React.Dispatch<React.Set
 type Message = {
 	id: string
 	chat_id: string
+	user_id: string
 	username: string
 	msg: string
 	created_at: string
@@ -547,7 +552,7 @@ type Message = {
 	display_name: string
 }
 
-function ChatMessage({message, username} : {message: Message, username: string}) {
+function ChatMessage({message, user} : {message: Message, user: MeData | undefined}) {
 	const [isEditing, setEditing] = useState(false);
 	const [editingContent, setEditingContent] = useState(message.msg);
 
@@ -580,74 +585,73 @@ function ChatMessage({message, username} : {message: Message, username: string})
 
 	const UpdateMessage = () => updateMessage.mutate({messageId: message.id, chatId: message.chat_id, message: editingContent});
 
-	return (
+	return user ? (
 		<>
-			<div className="flex flex-row w-full hover:bg-gray-100 group">
-				<div className="flex flex-row gap-2 w-[90%] mx-auto max-w-full overflow-hidden my-4">
-					<img src={message.picture} className="rounded-full aspect-square h-10" />
-					<div className="flex flex-col gap-2 lg:text-2xl">
-						<div className="flex flex-row flex-wrap">
-							<p className="mb-auto truncate">{message.display_name}</p>
-							<p className="mb-auto truncate font-normal lg:text-xl ml-1">{normalDate(message.created_at)}</p>
-						</div>
-						<p className="break-all">{message.msg}</p>
-						{isEditing && (
-							<div className="flex flex-col" onBlur={(e) => {
-								if (!e.currentTarget.contains(e.relatedTarget)) setEditing(false);
-							}}>
-								<input className={`flex z-50 outline-none border hover:bg-white transition-all rounded-lg`} autoFocus value={editingContent} onChange={(e) => setEditingContent(e.currentTarget.value)}
-									   onKeyDown={(e) => {if (e.key === "Enter") { setEditing(false); UpdateMessage() }}}
-								/>
-								<p className="text-gray-500">click elsewhere to stop</p>
-								<div className="flex flex-row">
-									<button className="bg-black text-xl rounded-lg px-1 text-white cursor-pointer transition-all hover:bg-green-300"
-											onClick={() => { setEditing(false); UpdateMessage() }}
-									>Confirm</button>
-								</div>
-							</div>
-						)}
+		<div className="flex flex-row w-full hover:bg-gray-100 group">
+			<div className="flex flex-row gap-2 w-[90%] mx-auto max-w-full overflow-hidden my-4">
+				<img src={message.picture} className="rounded-full aspect-square h-10" />
+				<div className="flex flex-col gap-2 lg:text-2xl">
+					<div className="flex flex-row flex-wrap">
+						<p className="mb-auto truncate">{message.display_name}</p>
+						<p className="mb-auto truncate font-normal lg:text-xl ml-1">{normalDate(message.created_at)}</p>
 					</div>
-					{message.username === username && (
-						<button ref={refs.setReference} {...getReferenceProps()} className="ml-auto mb-auto cursor-pointer">
-							···
-						</button>
+					<p className="break-all">{message.msg}</p>
+					{isEditing && (
+						<div className="flex flex-col" onBlur={(e) => {
+							if (!e.currentTarget.contains(e.relatedTarget)) setEditing(false);
+						}}>
+							<input className={`flex z-50 outline-none border hover:bg-white transition-all rounded-lg`} autoFocus value={editingContent} onChange={(e) => setEditingContent(e.currentTarget.value)}
+							       onKeyDown={(e) => {if (e.key === "Enter") { setEditing(false); UpdateMessage() }}}
+							/>
+							<p className="text-gray-500">click elsewhere to stop</p>
+							<div className="flex flex-row">
+								<button className="bg-black text-xl rounded-lg px-1 text-white cursor-pointer transition-all hover:bg-green-300"
+								        onClick={() => { setEditing(false); UpdateMessage() }}
+								>Confirm</button>
+							</div>
+						</div>
 					)}
 				</div>
+				{message.user_id === user.id && (
+					<button ref={refs.setReference} {...getReferenceProps()} className="ml-auto mb-auto cursor-pointer">
+						···
+					</button>
+				)}
 			</div>
-			{isMounted && (
-				<div ref={refs.setFloating} style={floatingStyles} {...getFloatingProps()}>
-					<div style={styles} className="flex flex-col flex-1 bg-white border border-gray-400 rounded-xl *:rounded-xl *:p-1 *:cursor-pointer">
-						<button className={`w-full hover:bg-gray-100 transition-all duration-75`}
-							onClick={() => {setActionsActive(false); setConfirmDeleteMessage(true)}}
-						>
-							<div className="mr-auto flex flex-row p-2 gap-2">
-								<Trash className="" />
-								<p>Delete message</p>
-							</div>
-						</button>
-						<button className={`w-full hover:bg-gray-100 transition-all duration-75`}
-						        onClick={() => {setActionsActive(false); setEditing(true)}}
-						>
-							<div className="mr-auto flex flex-row p-2 gap-2">
-								<Pencil className="" />
-								<p>Edit message</p>
-							</div>
-						</button>
-					</div>
+		</div>
+		{isMounted && (
+			<div ref={refs.setFloating} style={floatingStyles} {...getFloatingProps()}>
+				<div style={styles} className="flex flex-col flex-1 bg-white border border-gray-400 rounded-xl *:rounded-xl *:p-1 *:cursor-pointer">
+					<button className={`w-full hover:bg-gray-100 transition-all duration-75`}
+					        onClick={() => {setActionsActive(false); setConfirmDeleteMessage(true)}}
+					>
+						<div className="mr-auto flex flex-row p-2 gap-2">
+							<Trash className="" />
+							<p>Delete message</p>
+						</div>
+					</button>
+					<button className={`w-full hover:bg-gray-100 transition-all duration-75`}
+					        onClick={() => {setActionsActive(false); setEditing(true)}}
+					>
+						<div className="mr-auto flex flex-row p-2 gap-2">
+							<Pencil className="" />
+							<p>Edit message</p>
+						</div>
+					</button>
 				</div>
-			)}
-			{confirmDeleteMessage && (
-				<Confirm
-					data={{
-						title: "Are you sure you want to delete this message? This action cannot be undone",
-						onAccept: () => {deleteMessage.mutate({chatId: message.chat_id, messageId: message.id})},
-						onReject: () => {},
-						setActive: setConfirmDeleteMessage,
-					}}
-				/>
-			)}
-		</>
-	)
+			</div>
+		)}
+	{confirmDeleteMessage && (
+		<Confirm
+			data={{
+				title: "Are you sure you want to delete this message? This action cannot be undone",
+				onAccept: () => {deleteMessage.mutate({chatId: message.chat_id, messageId: message.id})},
+				onReject: () => {},
+				setActive: setConfirmDeleteMessage,
+			}}
+		/>)}
+	</>
+	) : (<>Loading</>)
 }
 
 export function LoadingChat({loading, length, children} : {loading: boolean, length: number, children?: React.ReactNode}) {

@@ -25,6 +25,7 @@ export type ChatData = z.infer<typeof ChatDataZod>;
 export const ChatMessage = z.object({
 	id: z.string(),
 	chat_id: z.string(),
+	user_id: z.string(),
 	username: z.string(),
 	msg: z.string(),
 	created_at: z.string(),

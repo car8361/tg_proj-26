@@ -3,17 +3,21 @@ import {useQueryAuth} from "./queries/auth/queries.ts";
 import {type ReactNode, useEffect} from "react";
 import {queryClient} from "./queryClient.ts";
 import type {ChatMessage} from "./queries/chats/types.ts";
-import {appendMessage} from "./MessageStorage.ts";
+import {appendMessage, changeMessage, deleteMessage} from "./MessageStorage.ts";
 
-const socket = io({
+const socket = import.meta.env.VITE_DEV === "true" ?
+	io("localhost:3000",{
+	autoConnect: false,
+	withCredentials: true,
+}) : io({
 	autoConnect: false,
 	withCredentials: true,
 });
 
 const wsEndpoints = [
-	{"url": "chats:messages:sent", "func": (data: {message: ChatMessage}) => {appendMessage(data.message)}}, //CHANGE REQUIRED
-	{"url": "chats:messages:delete", "func": (data: { messageId: string }) => {} },
-	{"url": "chats:messages:update", "func": (data: {userId: string, username: string, newMessage: string}) => {} },
+	{"url": "chats:messages:sent", "func": (data: ChatMessage) => {appendMessage(data)}},
+	{"url": "chats:messages:delete", "func": (data: ChatMessage) => {deleteMessage(data)} }, //SS CHANGE REQUIRED
+	{"url": "chats:messages:update", "func": (data: ChatMessage) => {changeMessage(data)} }, //SS CHANGE REQUIRED
 	{"url": "chats:update", "func": (data: { chatId: string, name: string }) => {} },
 	{"url": "chats:delete", "func": (data: { chatId: string}) => {} },
 	{"url": "chats:members:add", "func": (data: { chatId: string }) => { queryClient.invalidateQueries({queryKey: ["chat_members", data.chatId]})} },
@@ -49,11 +53,8 @@ function SocketProvider({children}: {children: ReactNode}) {
 			console.log("DISCONNECTED, BODY: ", b);
 		}
 		const onConenctError = (e: Error) => {
-			//temporarily for dev purposes removed
-			/*
 			console.log("\n\n\nWS ERROR:\n\n\n", e);
 			console.log(e);
-			 */
 		}
 		socket.once("connect", onConnect);
 		socket.on("disconnect", onDisconnect);

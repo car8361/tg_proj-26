@@ -22,6 +22,10 @@ export class ChatsService {
 		}
 		const i = await this.conn.chat_message.create({
 			data: {user_id: userId, chat_id: chatId, msg: message},
+			select: {id: true, user_id: true, chat_id: true, msg: true, created_at: true, chat_message_user_reference: {
+				select: {username: true, display_name: true, picture: true}
+			}
+			}
 		}).catch((err) => {
 			if (err instanceof Prisma.PrismaClientKnownRequestError) {
 				if (err.code === "P2003") {
@@ -34,39 +38,54 @@ export class ChatsService {
 			where: { chat_id: chatId },
 			select: { user_id: true, chat_user_user_reference: true }
 		})
+		const r = {
+			id: i.id,
+			user_id: i.user_id,
+			chat_id: i.chat_id,
+			msg: i.msg,
+			created_at: i.created_at,
+			username: i.chat_message_user_reference.username,
+			display_name: i.chat_message_user_reference.display_name,
+			picture: i.chat_message_user_reference.picture,
+		};
 		let roomIds = this.usersRowToEmitField(users); // USERID FILTRING WEBSOCKETS
-		this.gateway.emitMessageToRoom(roomIds, "chats:messages:sent", {
-			message: {
-				id: String(i.id),
-				user_id: String(i.user_id),
-				chat_id: String(i.chat_id),
-				msg: i.msg,
-				created_at: i.created_at,
-			}
-		});
-		return
+		this.gateway.emitMessageToRoom(roomIds, "chats:messages:sent", Object.fromEntries(Object.entries(r).map(([key, value]) => ([key, value.toString()]))));
+		return;
 	}
 
 	async delMessage(messageId: bigint) {
 		try {
-			const rowChatMessages = await this.conn.chat_message.findFirstOrThrow({
+			const m = await this.conn.chat_message.findFirstOrThrow({
 				where: { id: messageId },
-				select: { chat_message_chat_reference: {
-					select: { id: true }
+				select: {
+					id: true, user_id: true, chat_id: true, msg: true, created_at: true,
+					chat_message_user_reference: {
+						select: {id: true, username: true, display_name: true, picture: true}
+					},
+					chat_message_chat_reference: {
+						select: {id: true}
 					}
 				}
 			})
 			const rowsGetReceiverUsers = await this.conn.chat_user.findMany({
-				where: { chat_id: rowChatMessages.chat_message_chat_reference.id },
+				where: { chat_id: m.chat_message_chat_reference.id },
 				select: { user_id: true }
 			})
 			let userIds = this.usersRowToEmitField(rowsGetReceiverUsers);
 			await this.conn.chat_message.delete({
 				where: {id: messageId}
 			})
-			this.gateway.emitMessageToRoom(userIds, "chats:messages:delete", {
-				messageId: messageId.toString(),
-			});
+			const r = {
+				id: m.id,
+				user_id: m.user_id,
+				chat_id: m.chat_id,
+				msg: m.msg,
+				created_at: m.created_at,
+				username: m.chat_message_user_reference.username,
+				display_name: m.chat_message_user_reference.display_name,
+				picture: m.chat_message_user_reference.picture,
+			};
+			this.gateway.emitMessageToRoom(userIds, "chats:messages:delete", Object.fromEntries(Object.entries(r).map(([key, value]) => ([key, value.toString()]))));
 
 		} catch (err) {
 			if (err instanceof Prisma.PrismaClientKnownRequestError) {
@@ -80,9 +99,15 @@ export class ChatsService {
 
 	async updMessage(userId: bigint, username: string, messageId: bigint, newMessage: string) {
 		try {
-			await this.conn.chat_message.update({
+			const m = await this.conn.chat_message.update({
 				where: {id: messageId},
-				data: { msg: newMessage }
+				data: { msg: newMessage },
+				select: {
+					id: true, user_id: true, chat_id: true, msg: true, created_at: true,
+					chat_message_user_reference: {
+						select: {id: true, username: true, display_name: true, picture: true}
+					},
+				}
 			});
 			const rowChatId = await this.conn.chat_message.findFirst({
 				where: { id: messageId },
@@ -104,7 +129,19 @@ export class ChatsService {
 			for (let i = 0; i < rowsUserIds.length; i++) {
 				roomIds.push(`chat:${rowsUserIds[i]}`);
 			}
-			this.gateway.emitMessageToRoom(roomIds, "chats:messages:update", {userId: userId.toString(), username, newMessage});
+			const r = {
+				id: m.id,
+				user_id: m.user_id,
+				chat_id: m.chat_id,
+				msg: m.msg,
+				created_at: m.created_at,
+				username: m.chat_message_user_reference.username,
+				display_name: m.chat_message_user_reference.display_name,
+				picture: m.chat_message_user_reference.picture,
+			};
+			this.gateway.emitMessageToRoom(roomIds, "chats:messages:update", {
+				message:  Object.fromEntries(Object.entries(r).map(([key, value]) => ([key, value.toString()])))
+			});
 		} catch (err) {
 			if (err instanceof Prisma.PrismaClientKnownRequestError) {
 				if (err.code === "P2025") {
@@ -122,6 +159,7 @@ export class ChatsService {
 			select: {
 				id: true,
 				chat_id: true,
+				user_id: true,
 				chat_message_user_reference: {
 					select: {username: true, picture: true, display_name: true}
 				},
@@ -132,6 +170,7 @@ export class ChatsService {
 		return msgs.map((m, i) => ({
 			id: m.id.toString(),
 			chat_id: m.chat_id.toString(),
+			user_id: m.user_id.toString(),
 			username: m.chat_message_user_reference.username,
 			display_name: m.chat_message_user_reference.display_name,
 			msg: m.msg,
