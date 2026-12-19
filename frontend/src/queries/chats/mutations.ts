@@ -1,8 +1,8 @@
 import {useMutation} from "@tanstack/react-query";
-import {ChatType, KnownErrorAlerts, PrivilageEnum, statusWithMessage} from "../utils.ts";
+import {ChatType, KnownErrorAlerts, PrivilageEnum} from "../utils.ts";
 import {queryClient} from "../../queryClient.ts";
 import {useNavigate} from "react-router";
-import {getTanstackAlerts} from "../../utils/Alert.ts";
+import {AlertEnum, getTanstackAlerts} from "../../utils/Alert.ts";
 
 export const useMutationChat = () => {
 	const navigate = useNavigate();
@@ -66,6 +66,58 @@ export const useMutationDeleteChat = () => {
 		}
 	})
 }
+
+export const useMutationDeleteMember = () => {
+	const Alert = getTanstackAlerts();
+	return useMutation({
+		mutationFn: async (chatId: string) => {
+			const res = await fetch(`/api/chats/${chatId}/members/:memberId`, {
+				method: "DELETE",
+				credentials: "include",
+			})
+		},
+	});
+}
+
+export const useMutationPatchRoleMember = () => {
+	const Alert = getTanstackAlerts();
+	return useMutation({
+		mutationFn: async ({chatId, newRole}: {chatId: string, newRole: string}) => {
+			const res = await fetch(`/api/chats/${chatId}/members/:memberId`, {
+				method: "PATCH",
+				credentials: "include",
+				headers: {"Content-Type": "application/json"},
+				body: JSON.stringify({newRole})
+			})
+		}
+	})
+}
+
+export const useMutationLeaveChat = () => {
+	const Alert = getTanstackAlerts();
+	return useMutation({
+		mutationFn: async (chatId: string) => {
+			const res = await fetch(`/api/chats/${chatId}/members/leave`, {
+				method: "DELETE",
+				credentials: "include",
+			})
+			if (!res.ok) {
+				if (res.status === 409) {
+					return Alert("Cannot leave", AlertEnum.ERROR, "The chat needs to be empty, before the owner can leave.")
+				}
+				const v = KnownErrorAlerts[res.status];
+				if (v) {
+					Alert(v.header, v.type, v.description);
+				}
+			}
+			return res;
+		},
+		onSuccess: (res) => {
+			queryClient.invalidateQueries({queryKey: ["chats"]});
+		}
+	})
+}
+
 export const useMutationSendMessage = () => {
 	const Alert = getTanstackAlerts();
 	return useMutation({

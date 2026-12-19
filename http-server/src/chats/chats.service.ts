@@ -8,6 +8,7 @@ import {
 import {PrismaService} from "../prisma/prisma.service.js";
 import {Prisma, PrivilageEnum, ChatEnum} from "../generated/prisma/client.js";
 import {SocketGateway} from "../socket/socket.gateway.js";
+import {PrismaClientKnownRequestError} from "@prisma/client/runtime/client";
 
 @Injectable()
 export class ChatsService {
@@ -427,6 +428,34 @@ export class ChatsService {
 			}
 			throw err;
 		}
+	}
+
+	async leaveChat(userId: bigint, chatId: bigint) {
+		const u = await this.conn.chat_user.findFirst({
+			where: {user_id: userId, chat_id: chatId},
+			select: {privilage: true}
+		}).catch(e => {
+			if (e instanceof PrismaClientKnownRequestError) {
+				if (e.code === "P2025") {
+					throw new ConflictException("User not in chat");
+				}
+			}
+			throw e;
+		})
+		if (u?.privilage === PrivilageEnum.OWNER) {
+			const a = await this.conn.chat_user.findMany({
+				where: {chat_id: chatId},
+				take: 2
+			})
+			if (a.length === 2) {
+				throw new ConflictException("Group must be empty");
+			}
+		}
+		await this.conn.chat.delete({
+			where: {
+				id: chatId
+			}
+		})
 	}
 
 	async getChatUserPrivilages(userId: bigint, chatId: bigint) {

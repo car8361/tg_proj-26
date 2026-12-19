@@ -87,7 +87,8 @@ function ChatsMenu({chatsData, chatsLoading} : {chatsData: ChatsData | undefined
 								<p className={`self-center pl-2 text-2xl truncate text-white font-bold`}>{c.name}</p>
 							</div>
 							<button className="my-auto ml-auto mr-2 cursor-pointer group" onClick={() => { deleteChatId.current = c.id; setConfirmActive(true);}}>
-								<X className={`size-10 shrink-0 text-transparent text-white group-hover:rotate-10 transition-all duration-150 cursor-pointer`} />
+								{//*<X className={`size-10 shrink-0 text-transparent text-white group-hover:rotate-10 transition-all duration-150 cursor-pointer`} />
+								}
 							</button>
 							{confirmActive && (
 								<Confirm data={confirmData} />

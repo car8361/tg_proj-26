@@ -72,16 +72,8 @@ export class CreateMemberDto {
 }
 
 export class UpdateMemberDto {
-	@IsId()
-	userId: bigint;
-
 	@IsEnum(PrivilageEnum)
 	newRole: PrivilageEnum;
-}
-
-export class DeleteMemberDto {
-	@IsId()
-	targetId: bigint;
 }
 
 export class PatchPictureDto {

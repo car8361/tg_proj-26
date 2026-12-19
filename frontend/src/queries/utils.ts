@@ -19,6 +19,8 @@ export enum PrivilageEnum {
 	USER = "USER"
 }
 
+export const PrivilageOrder = ["OWNER", "ADMIN", "USER"];
+
 export enum ChatType {
 	GROUP = "GROUP",
 	DIRECT = "DIRECT"

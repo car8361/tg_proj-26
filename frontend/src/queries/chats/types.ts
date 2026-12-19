@@ -42,18 +42,19 @@ export const ChatMessagesDataZod = z.object({
 
 export type ChatMessagesData = z.infer<typeof ChatMessagesDataZod>;
 
-export const ChatMember = z.object({
+export const ChatMemberZod = z.object({
 	id: z.string(),
 	username: z.string(),
 	picture: z.string(),
-	display_name: z.string()
+	display_name: z.string(),
+	privilage: z.string(),
 })
 
-export type ChatMember = z.infer<typeof ChatMember>;
+export type ChatMember = z.infer<typeof ChatMemberZod>;
 
 export const ChatMembersDataZod = z.object({
 	success: z.boolean(),
-	members: ChatMember.array()
+	members: ChatMemberZod.array()
 })
 
 export type ChatMembersData = z.infer<typeof ChatMembersDataZod>;

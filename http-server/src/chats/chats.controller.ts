@@ -6,9 +6,14 @@ import {
   PatchMessagesDto,
   UpdateChatDto,
   CreateMemberDto,
-  UpdateMemberDto, DeleteMemberDto, CreateChatDto
+  UpdateMemberDto, CreateChatDto
 } from "./dto/chat.dto.js";
-import {IsChatPrivilage, IsHigherPriority, IsMessageOwner, Roles} from "./chats.guard.js";
+import {
+  IsChatPrivilage,
+  IsHigherPriority, IsHigherThanNewRole,
+  IsMessageOwner,
+  Roles
+} from "./chats.guard.js";
 import {SessionVerified} from "../auth/auth.guard.js";
 import {SessionUserId} from "../common/decorators/session-user-id/session-user-id.decorator.js";
 import {ParseBigintPipe} from "../common/decorators/parse-bigint-pipe/parse-bigint-pipe.decorator.js";
@@ -91,27 +96,28 @@ export class ChatsController {
     return {success: true};
   }
 
-  @Patch("/:chatId/members")
-  @UseGuards(IsHigherPriority)
+  @Patch("/:chatId/members/:memberId")
+  @UseGuards(IsHigherPriority) //may need optimization
+  @UseGuards(IsHigherThanNewRole)
   @HttpCode(200)
-  async updateMember(@Body() body: UpdateMemberDto, @Param('chatId', ParseBigintPipe) chatId: bigint) {
-    const { userId, newRole } = body;
-    await this.chatsService.updateMember(userId, chatId, newRole);
+  async updateMember(@Body() body: UpdateMemberDto, @Param('chatId', ParseBigintPipe) chatId: bigint, @Param('memberId', ParseBigintPipe) memberId: bigint) {
+    const { newRole } = body;
+    await this.chatsService.updateMember(memberId, chatId, newRole);
     return {success: true};
   }
 
-  @Delete("/:chatId/members")
+  @Delete("/:chatId/members/:memberId")
   @UseGuards(IsHigherPriority)
   @HttpCode(204)
-  async delMember(@Body() body: DeleteMemberDto, @Param('chatId', ParseBigintPipe) chatId: bigint) {
-    const { targetId } = body;
-    await this.chatsService.deleteMember(targetId, chatId);
+  async delMember(@Param('chatId', ParseBigintPipe) chatId: bigint, @Param('memberId', ParseBigintPipe) memberId: bigint) {
+    await this.chatsService.deleteMember(memberId, chatId);
     return {success: true};
   }
 
   @Delete("/:chatId/members/leave")
   async leaveChat(@Param('chatId', ParseBigintPipe) chatId: bigint, @SessionUserId() userId: bigint) {
-
+    await this.chatsService.leaveChat(userId, chatId);
+    return {success: true};
   }
 
   @Get("/")

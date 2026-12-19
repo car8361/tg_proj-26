@@ -4,6 +4,7 @@ import {Reflector} from "@nestjs/core";
 import {ChatEnum, PrivilageEnum} from "../generated/prisma/enums.js";
 import { Request } from "express";
 import {PrismaClientKnownRequestError} from "@prisma/client/runtime/client";
+import {string} from "zod";
 
 /**
  * Pustí request dál pokud je vlastník zprávy
@@ -114,27 +115,24 @@ export class IsHigherPriority implements CanActivate {
 
 	async canActivate(context: ExecutionContext) {
 		const req: Request = context.switchToHttp().getRequest();
-		const { targetId } = req.body.targetId;
+		const memberId = req.params.memberId;
 		const chatId = req.params.chatId;
 		const userId = req.session.user_id;
-		if (!userId || !chatId || !targetId) {
-			if (process.env.PRODUCTION === "true") {
-				console.log("INVALID BODY - IsHigherPriority (NEST GUARD)");
-			}
+		if (typeof memberId !== "string" || /^\d+$/.test(memberId) || typeof chatId !== "string" || /^\d+$/.test(chatId)) {
 			return false;
 		}
 		const users = await this.conn.chat_user.findMany({
 			where: {
-				chat_id: targetId,
+				chat_id: BigInt(memberId),
 				OR: [
 					{user_id: userId},
-					{user_id: targetId},
+					{user_id: memberId},
 				]
 			},
 			select: {user_id: true, privilage: true},
 		})
 		const sr = users.find(user => user.user_id === userId);
-		const tr = users.find(user => user.user_id === targetId);
+		const tr = users.find(user => user.user_id === BigInt(memberId));
 		if (!sr || !tr) {
 			return false;
 		}
@@ -165,13 +163,14 @@ export class IsHigherThanNewRole implements CanActivate {
 		const newRole = req.body.newRole;
 		const uid = req.session.user_id;
 		const cid = req.params.chat_id;
-		if (!newRole || !uid || !cid) return false;
+		const nl = PrivilageEnum[newRole as keyof typeof PrivilageEnum];
+		if (!newRole || !uid || !cid || !nl) return false;
 		const q = await this.conn.chat_user.findFirst({
 			where: {chat_id: cid, user_id: uid},
 			select: {privilage: true}
 		})
 		if (!q) return false;
-		if (q.privilage <= newRole) {
+		if (q.privilage <= nl) {
 			return false;
 		}
 		return true;

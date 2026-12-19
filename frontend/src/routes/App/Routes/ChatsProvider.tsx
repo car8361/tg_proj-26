@@ -27,7 +27,7 @@ import {
 	Motorbike,
 	Pencil,
 	Trash,
-	UserRoundMinus, UserStar, UserRoundX, UserRoundPlus
+	UserRoundMinus, UserStar, UserRoundX, UserRoundPlus, Crown, UserShield, User
 } from "lucide-react";
 import {act, useEffect, useMemo, useRef, useState} from "react";
 import {useNavigate, useParams, useSearchParams} from "react-router";
@@ -51,19 +51,21 @@ import {useQueryAuth} from "../../../queries/auth/queries.ts";
 import {useQueryFriends} from "../../../queries/relations/queries.ts";
 import {
 	useMutationAddMembers, useMutationChat,
-	useMutationChatPicture, useMutationDeleteChat,
+	useMutationChatPicture, useMutationDeleteChat, useMutationDeleteMember,
 	useMutationDeleteMessage, useMutationPatchChat,
-	useMutationPatchMessage, useMutationSendMessage
+	useMutationPatchMessage, useMutationPatchRoleMember, useMutationSendMessage
 } from "../../../queries/chats/mutations.ts";
-import type {ChatMembersData} from "../../../queries/chats/types.ts";
+import type {ChatMember, ChatMembersData} from "../../../queries/chats/types.ts";
 import {useMessageStorage} from "../../../MessageStorage.ts";
 import type { ChatBody } from "../../../queries/chats/types.ts";
 import ProfileChanger from "../../../components/ProfileChanger.tsx";
 import {useMutationImageCloudflare} from "../../../queries/cloudflare/mutations.ts";
 import type {MeData} from "../../../queries/me/types.ts";
 import {useQueryMe} from "../../../queries/me/queries.ts";
+import {PrivilageEnum, PrivilageOrder} from "../../../queries/utils.ts";
 
-export function Members({selectedChat, chatId, className} : {selectedChat: { name: string }, chatId: string | null, className?: string}) {
+export function Members({selectedChat, chatId, className} : {selectedChat: ChatBody, chatId: string | null, className?: string}) {
+	const {data: meData} = useQueryMe();
 	const [searchValue, setSearchValue] = useState("");
 	const navigate = useNavigate();
 	const {data: membersData, isLoading: membersLoading} = useQueryChatMembers(chatId);
@@ -115,7 +117,7 @@ export function Members({selectedChat, chatId, className} : {selectedChat: { nam
 			</div>
 			<div className="flex flex-col my-2 gap-2 w-[90%] mx-auto">
 				{membersMap?.map((m, i) => (
-					<ChatMember member={m} />
+					<ChatMember member={m} chatId={selectedChat?.id} mePrivilage={membersData?.members.find(v => v.id === meData?.id)?.privilage} />
 					))}
 			</div>
 		</div>
@@ -126,12 +128,7 @@ export function Members({selectedChat, chatId, className} : {selectedChat: { nam
 	)
 }
 
-function ChatMember({member} : {member: {
-		id: string
-		username: string
-		picture: string
-		display_name: string
-	}}) {
+function ChatMember({member, chatId, mePrivilage} : {member: ChatMember, chatId: string, mePrivilage?: string}) {
 
 	const [active, setActive] = useState(false);
 	const {refs, floatingStyles, context} = useFloating({
@@ -150,17 +147,50 @@ function ChatMember({member} : {member: {
 		duration: {open: 200, close: 150},
 		initial: {opacity: 0, transform: 'scale(0.95)'},
 	})
+	const [privIndex, setPrivIndex] = useState<number>(-1);
+	const [mePrivIndex, setMePrivIndex] = useState<number>(-1);
+
+	useMemo(() => {
+		setPrivIndex(PrivilageOrder.findIndex(v => v === member.privilage));
+		setMePrivIndex(PrivilageOrder.findIndex(v => v === mePrivilage));
+		},
+		[member]);
+
+	const t = useMutationDeleteMember();
+	const ch = useMutationPatchRoleMember();
 
 	const options = [
-		{name: "Promote", Icon: UserRoundPlus, click: () => {}},
-		{name: "Demote", Icon: UserRoundMinus, click: () => {}},
-		{name: "Throw out", Icon: UserRoundX, click: () => {}},
+		{name: "Promote", Icon: UserRoundPlus, click: (role: string) => {
+				const nr = PrivilageOrder[privIndex-1];
+				if (!nr) {setActive(false); return;}
+				ch.mutate({chatId, newRole: nr})
+				setActive(false);
+			}},
+		{name: "Demote", Icon: UserRoundMinus, click: (role: string) => {
+				const i = PrivilageOrder.findIndex(v => v === role);
+				const nr = PrivilageOrder[privIndex+1];
+				if (!nr) return;
+				ch.mutate({chatId, newRole: nr})
+				setActive(false);
+			}},
+		{name: "Throw out", Icon: UserRoundX, click: () => {
+				t.mutate(chatId);
+				setActive(false);
+			}},
 	]
+
+	const PrivilageIcons: Record<string, React.ElementType> = {
+		"OWNER": UserStar,
+		"ADMIN": UserShield,
+		"USER": User
+	};
+
+	console.log("MEMBER PRIV: ", member.privilage)
 
 	return (
 		<>
 			<div className="bg-white rounded-xl md:hover:bg-gray-200">
-				<div className="flex flex-row p-2">
+				<div className="flex flex-row p-2 relative">
 					<img src={member.picture} className="rounded-full aspect-square h-15 bg-gray-100" />
 					<div className="mb-auto ml-2 overflow-hidden">
 						<h2 className="truncate">{member.display_name}</h2>
@@ -172,6 +202,9 @@ function ChatMember({member} : {member: {
 						className="ml-auto w-fit h-fit cursor-pointer">
 						···
 					</button>
+					{Object.entries(PrivilageIcons).map(([name, Sign]) => name === member.privilage && (
+						<Sign className="absolute bottom-1 right-1"></Sign>
+					))}
 				</div>
 			</div>
 			{isMounted && (
@@ -183,12 +216,24 @@ function ChatMember({member} : {member: {
 					<div
 						style={styles}
 						className="w-50 bg-white border border-gray-700 rounded-lg h-fit w-fit p-1">
-						{options.map(({name, Icon, click}, i) => (
-							<button className="w-full h-10 hover:bg-gray-200 cursor-pointer flex justify-end gap-2 p-2">
-								<p className="truncate my-auto font-bold">{name}</p>
-								<Icon className="size-auto"></Icon>
-							</button>
-						))}
+						{options.map(({name, Icon, click}, i) =>
+							{
+								let disabled = false;
+								if ((name === "Promote" || name === "Demote") && mePrivIndex !== 1) {
+									disabled = true;
+								}
+								if (name === "Throw out" && mePrivIndex >= privIndex) {
+									disabled = true;
+								}
+								return (
+									<button disabled={disabled} className={`w-full h-10 flex justify-end gap-2 p-2 ${!disabled ? "hover:bg-gray-200 cursor-pointer" : "text-gray-500 cursor-default"}`}
+										onClick={() => {click(member.privilage)}}
+									>
+										<p className="truncate my-auto font-bold">{name}</p>
+										<Icon className="size-auto"></Icon>
+									</button>)
+							}
+						)}
 					</div>
 				</div>
 			)}
