@@ -2,6 +2,7 @@ import {useEffect, useRef, useState} from "react";
 import ReCAPTCHA from "react-google-recaptcha"
 import {RegisterBodyZod} from "../queries/auth/types.ts";
 import {useMutationRegister} from "../queries/auth/mutations.ts";
+import { Eye, EyeOff } from "lucide-react";
 
 function Login() {
     const [errMsg, setErrMsg] = useState("");
@@ -104,6 +105,9 @@ function Login() {
     const errStyle = "text-red-500 text-sm lg:text-lg";
     const nonErrStyle = "text-gray-500 text-sm lg:text-lg";
 
+    const [showPass, setShowPass] = useState(false);
+    const [showConfPass, setShowConfPass] = useState(false);
+
     return (
         <form className={`flex flex-col w-[60%] mx-auto my-auto max-w-[500px] gap-2 lg:text-3xl`} onSubmit={Register}
         >
@@ -124,20 +128,47 @@ function Login() {
                        `} />
                 <p className={emailErr ? errStyle : nonErrStyle}>{emailErr || "Your e-mail address"}</p>
             </div>
-            <div className="flex flex-col">
+            <div className="flex flex-col" onClick={(e) => {
+                document.getElementById("input-login-password")?.focus();
+            }}>
                 <label htmlFor="input-login-password" className={`font-bold text-digital-500`}>Password</label>
-                <input id="input-login-password" type="password" onChange={(e) => inputChanged(e.currentTarget.value, "password")} name="password" className={`
-                       transition-all hover:bg-digital-50 duration-75 border border-digital-300 rounded-md px-2 py-[1px]
-                       `}    />
+                <div className="flex transition-all hover:bg-digital-50 duration-75 border border-digital-300 rounded-md px-2 py-[1px] cursor-text">
+                    <input id="input-login-password" type={showPass ? "text" : "password"} onChange={(e) => inputChanged(e.currentTarget.value, "password")} name="password"
+                           className={`outline-none flex-1`}    />
+                    <button className="p-2 group ml-auto cursor-pointer transition-all duration-75"
+                        onClick={(e) => {
+                            e.preventDefault();
+                            setShowPass(v => !v);
+                        }}
+                    >
+                        {showPass ? (
+                            <EyeOff />
+                        ) : (
+                            <Eye/>
+                        )}
+                    </button>
+                </div>
                 <p className={passErr ? errStyle : nonErrStyle}>{passErr || "Password must have 3 - 64 valid characters, a letter, a number, a symbol"}</p>
             </div>
             <div className="flex flex-col">
                 <label htmlFor="input-login-confirm-password" className={`font-bold text-digital-500`}>Confirm password</label>
-                <input id="input-login-confirm-password" type="password" name="confirmPassword"
-                       className={`
-                       transition-all hover:bg-digital-50 duration-75 border border-digital-300 rounded-md px-2 py-[1px]
-                       `} />
-                    <p className={passConfErr ? errStyle : nonErrStyle}>{passConfErr || "Your password again"}</p>
+                <div className="flex transition-all hover:bg-digital-50 duration-75 border border-digital-300 rounded-md px-2 py-[1px] cursor-text">
+                    <input id="input-login-confirm-password" type={showConfPass ? "text" : "password"} name="confirmPassword"
+                           className={`outline-none flex-1`} />
+                    <button className="p-2 group ml-auto cursor-pointer transition-all duration-75"
+                            onClick={(e) => {
+                                e.preventDefault();
+                                setShowConfPass(v => !v);
+                            }}
+                    >
+                        {showConfPass ? (
+                            <EyeOff />
+                        ) : (
+                            <Eye/>
+                        )}
+                    </button>
+                </div>
+                <p className={passConfErr ? errStyle : nonErrStyle}>{passConfErr || "Your password again"}</p>
             </div>
             <div ref={wrapCaptchaRef} className="w-full" style={{height: captchaY * captchaScale}}>
                 <div style={{scale: captchaScale, transformOrigin: "0 0"}}>
