@@ -4,7 +4,7 @@ import {type ReactNode, useEffect} from "react";
 import {queryClient} from "./queryClient.ts";
 import type {ChatMember, ChatMessage} from "./queries/chats/types.ts";
 import {appendMessage, changeMessage, deleteMessage} from "./MessageStorage.ts";
-import {appendMember, appendMembers, removeMember, updateMember} from "./MemberStorage.ts";
+import {appendMember, appendMembers, removeMember, updateMember, updateMembers} from "./MemberStorage.ts";
 
 const socket = import.meta.env.VITE_DEV === "true" ?
 	io("localhost:3000",{
@@ -21,8 +21,8 @@ const wsEndpoints = [
 	{"url": "chats:messages:update", "func": (data: ChatMessage) => {changeMessage(data)} },
 	{"url": "chats:update", "func": (data: { chatId: string, name: string }) => {} },
 	{"url": "chats:delete", "func": (data: { chatId: string}) => {} },
-	{"url": "chats:members:add", "func": (data: ChatMember[] ) => { appendMembers(data) } },
-	{"url": "chats:members:update", "func": (data: ChatMember) => { updateMember(data) } },
+	{"url": "chats:members:add", "func": (data: ChatMember[] ) => { console.log(`RECV: ${data[0].privilage}`); appendMembers(data) } },
+	{"url": "chats:members:update", "func": (data: ChatMember[] ) => { updateMembers(data) } },
 	{"url": "chats:members:delete", "func": (data: ChatMember) => { removeMember(data) } },
 	{"url": "relations:invites:ingoing", "func": (data: { username: string, userId: string }) => {queryClient.invalidateQueries({queryKey: ["invites_pending"]})} },
 	{"url": "relations:invites:delete", "func": () => {queryClient.invalidateQueries({queryKey: ["invites_pending"]}); queryClient.invalidateQueries({queryKey: ["invites_outgoing"]})} },

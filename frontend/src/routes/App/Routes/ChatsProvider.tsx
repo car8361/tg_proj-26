@@ -177,7 +177,7 @@ function ChatMember({member, chatId, mePrivilage} : {member: ChatMember, chatId:
 
 	return (
 		<>
-			<div className="bg-white rounded-xl md:hover:bg-gray-200">
+			<div className="bg-white rounded-xl md:hover:bg-gray-200 z-1">
 				<div className="flex flex-row p-2 relative">
 					<img src={member.picture} className="rounded-full aspect-square h-15 bg-gray-100" />
 					<div className="mb-auto ml-2 overflow-hidden">
@@ -191,7 +191,7 @@ function ChatMember({member, chatId, mePrivilage} : {member: ChatMember, chatId:
 						···
 					</button>
 					{Object.entries(PrivilageIcons).map(([name, Sign]) => name === member.privilage && (
-						<Sign className="absolute bottom-1 right-1"></Sign>
+						<Sign className="absolute bottom-1 right-1 z-1"></Sign>
 					))}
 				</div>
 			</div>
@@ -200,6 +200,7 @@ function ChatMember({member, chatId, mePrivilage} : {member: ChatMember, chatId:
 					ref={refs.setFloating}
 					style={floatingStyles}
 					{...getFloatingProps()}
+					className="z-99"
 				>
 					<div
 						style={styles}
@@ -217,7 +218,7 @@ function ChatMember({member, chatId, mePrivilage} : {member: ChatMember, chatId:
 									disabled = true;
 								}
 								return (
-									<button disabled={disabled} className={`w-full h-10 flex justify-end gap-2 p-2 ${!disabled ? "hover:bg-gray-200 cursor-pointer" : "text-gray-500 cursor-default"}`}
+									<button disabled={disabled} className={`w-full h-10 flex justify-end gap-2 p-2 z-1 ${!disabled ? "hover:bg-gray-200 cursor-pointer" : "text-gray-500 cursor-default"}`}
 										onClick={() => {click(member.privilage)}}
 									>
 										<p className="truncate my-auto font-bold">{name}</p>

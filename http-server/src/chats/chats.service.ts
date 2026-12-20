@@ -357,20 +357,11 @@ export class ChatsService {
 
 	async createMembers(userId: bigint, targetIds: bigint[], chatId: bigint) {
 		try {
-			const friendsInfo = await this.conn.relation.findMany({
-				where: { owner_id: userId, other_id: { in: targetIds}, relationship: "FRIEND"},
-				select: { other_id: true, relation_other_user_reference: { select: {username: true} } },
-			})
-			targetIds.map(tid => {
-				if (!friendsInfo.find(fid => fid.other_id === tid)) {
-					throw new NotFoundException("Invalid target IDs");
-				}
-			})
 			const u = await this.conn.chat_user.createMany({
-				data: friendsInfo.map(finfo => ({ chat_id: chatId, user_id: finfo.other_id, privilage: "USER", display_username: finfo.relation_other_user_reference.username })),
+				data: targetIds.map(t => ({ chat_id: chatId, user_id: t, privilage: "USER", display_username: ""})), //NEEDS CHANGES (display_username)
 			})
 			const r = await this.conn.chat_user.findMany({
-				where: {id: { in: targetIds } },
+				where: {user_id: { in: targetIds }, chat_id: chatId },
 				select: {id: true, user_id: true, chat_id: true, privilage: true, chat_user_user_reference: {select: {username: true, picture: true, display_name: true}} }
 			})
 			const users = await this.conn.chat_user.findMany({
@@ -401,27 +392,46 @@ export class ChatsService {
 		}
 	}
 
-	async updateMember(memberId: bigint, newRole: PrivilageEnum) {
+	async updateMember(userId: bigint, memberId: bigint, newRole: PrivilageEnum) {
 		try {
-			const u = await this.conn.chat_user.update({
-				where: { id: memberId },
-				data: { privilage: newRole },
-				select: {id: true, user_id: true, chat_id: true, privilage: true, chat_user_user_reference: {select: {username: true, picture: true, display_name: true}} }
-			})
+			const u = [];
+			if (newRole === PrivilageEnum.OWNER) {
+				await this.conn.$transaction(async (t) => {
+					const qm = await t.chat_user.update({
+						where: {id: memberId},
+						data: {role: newRole},
+						select: {id: true, user_id: true, chat_id: true, privilage: true, chat_user_user_reference: {select: {username: true, picture: true, display_name: true}} }
+					})
+					const qu = await t.chat_user.update({
+						where: {user_id_chat_id: {user_id: userId, chat_id: qm.chat_id}},
+						data: {privilage: PrivilageEnum.ADMIN},
+						select: {id: true, user_id: true, chat_id: true, privilage: true, chat_user_user_reference: {select: {username: true, picture: true, display_name: true}} }
+					})
+					u.push(qm);
+					u.push(qu);
+				})
+			} else {
+				const q = await this.conn.chat_user.update({
+					where: { id: memberId },
+					data: { privilage: newRole },
+					select: {id: true, user_id: true, chat_id: true, privilage: true, chat_user_user_reference: {select: {username: true, picture: true, display_name: true}} }
+				})
+				u.push(q);
+			}
 			const userRows = await this.conn.chat_user.findMany({
-				where: { chat_id: u.chat_id },
+				where: { chat_id: u[0].chat_id },
 			})
 			const roomIds = this.usersRowToEmitField(userRows);
 			console.log("EMITTING TO: ", roomIds)
-			this.gateway.emitMessageToRoom(roomIds, "chats:members:update", {
-				id: u.id.toString(),
-				user_id: u.user_id.toString(),
-				chat_id: u.chat_id.toString(),
-				privilage: u.privilage,
-				display_name: u.chat_user_user_reference.display_name,
-				username: u.chat_user_user_reference.username,
-				picture: u.chat_user_user_reference.picture,
-			})
+			this.gateway.emitMessageToRoom(roomIds, "chats:members:update", u.map((v) => ({
+				id: v.id.toString(),
+				user_id: v.user_id.toString(),
+				chat_id: v.chat_id.toString(),
+				privilage: v.privilage,
+				display_name: v.chat_user_user_reference.display_name,
+				username: v.chat_user_user_reference.username,
+				picture: v.chat_user_user_reference.picture,
+			})))
 			return;
 		} catch (err) {
 			if (err instanceof Prisma.PrismaClientKnownRequestError) {

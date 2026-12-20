@@ -10,7 +10,7 @@ import {
 } from "./dto/chat.dto.js";
 import {
   ChatTypes,
-  IsChatPrivilage, IsChatType,
+  IsChatPrivilage, IsChatType, IsFriends,
   IsHigherPriority, IsHigherThanNewRole,
   IsMessageOwner,
   Roles
@@ -91,6 +91,7 @@ export class ChatsController {
   @Post("/:chatId/members")
   @Roles(["OWNER", "ADMIN"])
   @UseGuards(IsChatPrivilage)
+  @UseGuards(IsFriends)
   @HttpCode(201)
   async addMember(@SessionUserId() userId: bigint, @Body() body: CreateMemberDto, @Param('chatId', ParseBigintPipe) chatId: bigint) {
     const { targetIds } = body;
@@ -102,9 +103,9 @@ export class ChatsController {
   @Roles(["OWNER"])
   @UseGuards(IsChatPrivilage)
   @HttpCode(200)
-  async updateMember(@Body() body: UpdateMemberDto, @Param('chatId', ParseBigintPipe) chatId: bigint, @Param('memberId', ParseBigintPipe) memberId: bigint) {
+  async updateMember(@Body() body: UpdateMemberDto, @SessionUserId() userId: bigint, @Param('memberId', ParseBigintPipe) memberId: bigint) {
     const { newRole } = body;
-    await this.chatsService.updateMember(memberId, newRole);
+    await this.chatsService.updateMember(userId, memberId, newRole);
     return {success: true};
   }
 

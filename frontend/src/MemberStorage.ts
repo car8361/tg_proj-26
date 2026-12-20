@@ -31,8 +31,11 @@ export const appendMember = (member: ChatMember) => {
 }
 
 export const appendMembers = (m: ChatMember[]) => {
-	if (!m[0]) return;
-	members[m[0].chat_id] = [...members[m[0].chat_id], ...m];
+	console.log("HAS: ", members);
+	console.log("RECEIVERED: ", m[0]);
+	const cid = m[0].chat_id;
+	if (!members[cid]) return;
+	members[cid] = [...members[cid], ...m];
 	notify();
 }
 
@@ -42,6 +45,17 @@ export const removeMember = (member: ChatMember) => {
 	if (i === -1) return;
 	members[member.chat_id].splice(i, 1);
 	members[member.chat_id] = [...members[member.chat_id]];
+	notify();
+}
+
+export const updateMembers = (membs: ChatMember[]) => {
+	const cid = membs[0].chat_id;
+	if (!members[cid]) return;
+	for (const m of membs) {
+		const i = members[cid].findIndex(x => x.id === m.id);
+		members[cid][i] = m;
+	}
+	members[cid] = [...members[cid]];
 	notify();
 }
 

@@ -215,3 +215,21 @@ export class IsChatType implements CanActivate {
 		return true;
 	}
 }
+
+@Injectable()
+export class IsFriends implements CanActivate {
+	constructor(private readonly conn: PrismaService) {}
+	async canActivate(context: ExecutionContext) {
+		const req = context.switchToHttp().getRequest();
+		const targetIds = req.body.targetIds;
+		const q = await this.conn.relation.findMany({
+			where: {relation_other_user_reference: {id: { in: targetIds}}, relationship: "FRIEND"},
+			select: {id: true}
+		})
+		if (q.length !== targetIds.length) {
+			console.log("INVALID LENGTHT")
+			return false;
+		}
+		return true;
+	}
+}
