@@ -496,7 +496,7 @@ function ChatHeader({selectedChat} : {selectedChat: ChatBody}) {
 			     {...getReferenceProps()}
 				ref={refs.setReference}
 			>
-				<img src={selectedChat.picture} className="lg:h-10" draggable={false}/>
+				<img src={selectedChat.picture} className="h-10" draggable={false}/>
 				<h1 className={"mx-auto min-w-0 truncate text-3xl lg:p-1 my-auto"}>{selectedChat.name}</h1>
 			</div>
 			{isMounted && (
@@ -512,7 +512,7 @@ function ChatHeader({selectedChat} : {selectedChat: ChatBody}) {
 						${status === "close" && " opacity-50 scale-90"}
 						`}>
 							<h2 className="lg:text-2xl">Edit group</h2>
-							<img src={selectedChat.picture} className={`h-30 border rounded-full aspect-square m-5 hover:opacity-50 transition-all duration-200 hover:cursor-pointer`}
+							<img src={selectedChat.picture} className={`h-30  border rounded-full aspect-square m-5 hover:opacity-50 transition-all duration-200 hover:cursor-pointer`}
 								 onClick={() => setEditImage(true)}
 							/>
 							<label>Chat name</label>

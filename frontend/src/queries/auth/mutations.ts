@@ -20,7 +20,7 @@ export const useMutationLogout = () => {
 			return res;
 		},
 		onSuccess: (res) => {
-			Alert("Loggout successful", AlertEnum.INFO, "You logged out of your account successfuly.")
+			Alert("Logout successful", AlertEnum.INFO, "You logged out of your account successfuly.")
 			queryClient.invalidateQueries({queryKey: ["auth"]})
 		}
 	})

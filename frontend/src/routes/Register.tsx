@@ -132,10 +132,10 @@ function Login() {
                 document.getElementById("input-login-password")?.focus();
             }}>
                 <label htmlFor="input-login-password" className={`font-bold text-digital-500`}>Password</label>
-                <div className="flex transition-all hover:bg-digital-50 duration-75 border border-digital-300 rounded-md px-2 py-[1px] cursor-text">
+                <div className="flex transition-all hover:bg-digital-50 duration-75 border border-digital-300 rounded-md px-2 py-[1px] cursor-text relative">
                     <input id="input-login-password" type={showPass ? "text" : "password"} onChange={(e) => inputChanged(e.currentTarget.value, "password")} name="password"
-                           className={`outline-none flex-1`}    />
-                    <button className="p-2 group ml-auto cursor-pointer transition-all duration-75"
+                           className={`outline-none cursor-text pr-10 w-full`}    />
+                    <button className="p-2 group cursor-pointer transition-all duration-75 right-0 top-1/2 -translate-y-1/2 absolute"
                         onClick={(e) => {
                             e.preventDefault();
                             setShowPass(v => !v);
@@ -152,10 +152,10 @@ function Login() {
             </div>
             <div className="flex flex-col">
                 <label htmlFor="input-login-confirm-password" className={`font-bold text-digital-500`}>Confirm password</label>
-                <div className="flex transition-all hover:bg-digital-50 duration-75 border border-digital-300 rounded-md px-2 py-[1px] cursor-text">
+                <div className="flex transition-all hover:bg-digital-50 duration-75 border border-digital-300 rounded-md px-2 py-[1px] cursor-text relative">
                     <input id="input-login-confirm-password" type={showConfPass ? "text" : "password"} name="confirmPassword"
-                           className={`outline-none flex-1`} />
-                    <button className="p-2 group ml-auto cursor-pointer transition-all duration-75"
+                           className={`outline-none cursor-text pr-10 w-full`} />
+                    <button className="p-2 group cursor-pointer transition-all duration-75 right-0 top-1/2 -translate-y-1/2 absolute"
                             onClick={(e) => {
                                 e.preventDefault();
                                 setShowConfPass(v => !v);
