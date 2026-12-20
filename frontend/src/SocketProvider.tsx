@@ -2,8 +2,9 @@ import {io, Socket} from "socket.io-client";
 import {useQueryAuth} from "./queries/auth/queries.ts";
 import {type ReactNode, useEffect} from "react";
 import {queryClient} from "./queryClient.ts";
-import type {ChatMessage} from "./queries/chats/types.ts";
+import type {ChatMember, ChatMessage} from "./queries/chats/types.ts";
 import {appendMessage, changeMessage, deleteMessage} from "./MessageStorage.ts";
+import {appendMember, appendMembers, removeMember, updateMember} from "./MemberStorage.ts";
 
 const socket = import.meta.env.VITE_DEV === "true" ?
 	io("localhost:3000",{
@@ -20,9 +21,9 @@ const wsEndpoints = [
 	{"url": "chats:messages:update", "func": (data: ChatMessage) => {changeMessage(data)} },
 	{"url": "chats:update", "func": (data: { chatId: string, name: string }) => {} },
 	{"url": "chats:delete", "func": (data: { chatId: string}) => {} },
-	{"url": "chats:members:add", "func": (data: { chatId: string }) => { queryClient.invalidateQueries({queryKey: ["chat_members", data.chatId]})} },
-	{"url": "chats:members:update", "func": (data: { chatId: string }) => {} },
-	{"url": "chats:members:delete", "func": (data: { chatId: string }) => {} },
+	{"url": "chats:members:add", "func": (data: ChatMember[] ) => { appendMembers(data) } },
+	{"url": "chats:members:update", "func": (data: ChatMember) => { updateMember(data) } },
+	{"url": "chats:members:delete", "func": (data: ChatMember) => { removeMember(data) } },
 	{"url": "relations:invites:ingoing", "func": (data: { username: string, userId: string }) => {queryClient.invalidateQueries({queryKey: ["invites_pending"]})} },
 	{"url": "relations:invites:delete", "func": () => {queryClient.invalidateQueries({queryKey: ["invites_pending"]}); queryClient.invalidateQueries({queryKey: ["invites_outgoing"]})} },
 	{"url": "relations:invites:accepted", "func": () => {queryClient.invalidateQueries({queryKey: ["invites_pending"]}); queryClient.invalidateQueries({queryKey: ["invites_outgoing"]}); queryClient.invalidateQueries({queryKey: ["friends"]})} },
@@ -62,9 +63,14 @@ function SocketProvider({children}: {children: ReactNode}) {
 		wsEndpoints.map((o) => {
 			socket.on(o["url"], o["func"]);
 		})
+		socket.onAny((event, ...args) => {
+			console.log("EVENT, ARGS: ", event, " ", args)
+		})
 		socket.connected ? onConnect() : socket.connect();
 		return () => {
 			socket.off("connect", onConnect);
+			socket.off("disconnect", onDisconnect);
+			socket.off("connect_error", onConenctError);
 			wsEndpoints.map((e) => {
 				socket.off(e["url"], e["func"]);
 			})

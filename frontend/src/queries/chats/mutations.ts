@@ -70,8 +70,8 @@ export const useMutationDeleteChat = () => {
 export const useMutationDeleteMember = () => {
 	const Alert = getTanstackAlerts();
 	return useMutation({
-		mutationFn: async (chatId: string) => {
-			const res = await fetch(`/api/chats/${chatId}/members/:memberId`, {
+		mutationFn: async ({chatId, memberId}: {chatId: string, memberId: string}) => {
+			const res = await fetch(`/api/chats/${chatId}/members/${memberId}`, {
 				method: "DELETE",
 				credentials: "include",
 			})
@@ -82,8 +82,8 @@ export const useMutationDeleteMember = () => {
 export const useMutationPatchRoleMember = () => {
 	const Alert = getTanstackAlerts();
 	return useMutation({
-		mutationFn: async ({chatId, newRole}: {chatId: string, newRole: string}) => {
-			const res = await fetch(`/api/chats/${chatId}/members/:memberId`, {
+		mutationFn: async ({chatId, newRole, memberId}: {chatId: string, newRole: string, memberId: string}) => {
+			const res = await fetch(`/api/chats/${chatId}/members/${memberId}`, {
 				method: "PATCH",
 				credentials: "include",
 				headers: {"Content-Type": "application/json"},
@@ -163,9 +163,6 @@ export const useMutationAddMembers = () => {
 			}
 			return res;
 		},
-		onSuccess: (res) => {
-			location.reload()
-		}
 	})
 }
 export const useMutationPatchChat = () => {

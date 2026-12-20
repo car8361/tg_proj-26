@@ -27,7 +27,7 @@ import {
 	Motorbike,
 	Pencil,
 	Trash,
-	UserRoundMinus, UserStar, UserRoundX, UserRoundPlus, Crown, UserShield, User
+	UserRoundMinus, UserStar, UserRoundX, UserRoundPlus, Crown, UserShield, User, CircleUser
 } from "lucide-react";
 import {act, useEffect, useMemo, useRef, useState} from "react";
 import {useNavigate, useParams, useSearchParams} from "react-router";
@@ -63,19 +63,17 @@ import {useMutationImageCloudflare} from "../../../queries/cloudflare/mutations.
 import type {MeData} from "../../../queries/me/types.ts";
 import {useQueryMe} from "../../../queries/me/queries.ts";
 import {PrivilageEnum, PrivilageOrder} from "../../../queries/utils.ts";
+import {useMemberStorage} from "../../../MemberStorage.ts";
 
 export function Members({selectedChat, chatId, className} : {selectedChat: ChatBody, chatId: string | null, className?: string}) {
 	const {data: meData} = useQueryMe();
-	const [searchValue, setSearchValue] = useState("");
 	const navigate = useNavigate();
-	const {data: membersData, isLoading: membersLoading} = useQueryChatMembers(chatId);
-	const [membersMap, setMembersMap] = useState(membersData?.members);
+
+	const members = useMemberStorage(chatId);
+
+	const [searched, setSearched] = useState("");
 
 	const [addMembers, setAddMembers] = useState(false);
-
-	useEffect(() => {
-		setMembersMap(membersData?.members);
-	}, [membersLoading]);
 
 	useEffect(() => {
 		window.scrollTo(0, 0);
@@ -89,23 +87,11 @@ export function Members({selectedChat, chatId, className} : {selectedChat: ChatB
 					<X className="size-10 group-hover:-translate-x-1" />
 				</button>
 				<div className="flex flex-1 min-w-0 justify-center">
-					<input value={searchValue}
-						   onChange={(e) => setSearchValue(e.currentTarget.value)}
-						   onKeyDown={(e) => {
-							   if (e.key === "Enter") {
-								   setMembersMap(v => v?.filter(m => m.display_name.includes(searchValue) || m.username.includes(searchValue) ))
-							   }
-						   }}
+					<input value={searched}
+						   onChange={(e) => setSearched(e.currentTarget.value)}
 						   className="outline-none px-2 truncate my-auto min-w-0 w-full"
 						   placeholder={"search members"}
 					/>
-					<button className="cursor-pointer group transition-all duration-150 px-2 md:bg-transparent rounded-l-full min-w-0"
-							onClick={() => {
-								setMembersMap(v => v?.filter(v => v.display_name.includes(searchValue) || v.username.includes(searchValue) ))
-							}}
-					>
-						<Search className="size-10 group-hover:rotate-10 transition-all duration-150" />
-					</button>
 				</div>
 				<button className="cursor-pointer bg-white group transition-all duration-150 md:bg-transparent rounded-l-full"
 				        onClick={() => {
@@ -116,13 +102,17 @@ export function Members({selectedChat, chatId, className} : {selectedChat: ChatB
 				</button>
 			</div>
 			<div className="flex flex-col my-2 gap-2 w-[90%] mx-auto">
-				{membersMap?.map((m, i) => (
-					<ChatMember member={m} chatId={selectedChat?.id} mePrivilage={membersData?.members.find(v => v.id === meData?.id)?.privilage} />
-					))}
+				{members?.map((m, i) => {
+					if (m.display_name.includes(searched) || m.username.includes(searched)) {
+						return (
+							<ChatMember member={m} chatId={selectedChat?.id} mePrivilage={members?.find(v => v.user_id === meData?.id)?.privilage} />
+						)}
+					}
+				)}
 			</div>
 		</div>
 			{addMembers && (
-				<AddMemberDiv chatId={chatId} chatMembers={membersData} setOpen={setAddMembers} />
+				<AddMemberDiv chatId={chatId} chatMembers={members} setOpen={setAddMembers} />
 			)}
 		</>
 	)
@@ -147,34 +137,32 @@ function ChatMember({member, chatId, mePrivilage} : {member: ChatMember, chatId:
 		duration: {open: 200, close: 150},
 		initial: {opacity: 0, transform: 'scale(0.95)'},
 	})
-	const [privIndex, setPrivIndex] = useState<number>(-1);
-	const [mePrivIndex, setMePrivIndex] = useState<number>(-1);
-
-	useMemo(() => {
-		setPrivIndex(PrivilageOrder.findIndex(v => v === member.privilage));
-		setMePrivIndex(PrivilageOrder.findIndex(v => v === mePrivilage));
-		},
-		[member]);
+	const privIndex = PrivilageOrder.findIndex(v => v === member.privilage);
+	const mePrivIndex = PrivilageOrder.findIndex(v => v === mePrivilage);
+	console.log("MEPRIV: ", mePrivilage);
 
 	const t = useMutationDeleteMember();
 	const ch = useMutationPatchRoleMember();
 
 	const options = [
+		{name: "Profile", Icon: CircleUser, click: () => {
+
+			}},
 		{name: "Promote", Icon: UserRoundPlus, click: (role: string) => {
 				const nr = PrivilageOrder[privIndex-1];
 				if (!nr) {setActive(false); return;}
-				ch.mutate({chatId, newRole: nr})
+				ch.mutate({chatId, newRole: nr, memberId: member.id})
 				setActive(false);
 			}},
 		{name: "Demote", Icon: UserRoundMinus, click: (role: string) => {
 				const i = PrivilageOrder.findIndex(v => v === role);
 				const nr = PrivilageOrder[privIndex+1];
 				if (!nr) return;
-				ch.mutate({chatId, newRole: nr})
+				ch.mutate({chatId, newRole: nr, memberId: member.id})
 				setActive(false);
 			}},
 		{name: "Throw out", Icon: UserRoundX, click: () => {
-				t.mutate(chatId);
+				t.mutate({chatId, memberId: member.id});
 				setActive(false);
 			}},
 	]
@@ -219,7 +207,10 @@ function ChatMember({member, chatId, mePrivilage} : {member: ChatMember, chatId:
 						{options.map(({name, Icon, click}, i) =>
 							{
 								let disabled = false;
-								if ((name === "Promote" || name === "Demote") && mePrivIndex !== 1) {
+								if ((name === "Promote" || name === "Demote") && mePrivIndex !== 0) {
+									disabled = true;
+								}
+								if ((name === "Promote" && member.privilage === "OWNER") || (name === "Demote" && (member.privilage === "USER" || member.privilage === "OWNER"))) {
 									disabled = true;
 								}
 								if (name === "Throw out" && mePrivIndex >= privIndex) {
@@ -751,7 +742,7 @@ function normalDate(date: string) {
 	return date.split('.')[0].replace(/-/g, ".").replace(/T/, " ");
 }
 
-function AddMemberDiv({chatId, chatMembers, setOpen} : {chatId: string | null, chatMembers: ChatMembersData | undefined, setOpen: React.Dispatch<React.SetStateAction<boolean>>}) {
+function AddMemberDiv({chatId, setOpen, chatMembers} : {chatId: string | null, setOpen: React.Dispatch<React.SetStateAction<boolean>>, chatMembers: ChatMember[] | undefined,}) {
 	const [addToChatIds, setAddToChatIds] = useState<string[]>([]);
 	const addToChat = useMutationAddMembers();
 	const {data: userFriends} = useQueryFriends();
@@ -763,7 +754,7 @@ function AddMemberDiv({chatId, chatMembers, setOpen} : {chatId: string | null, c
 				<p className="text-2xl border-b w-[80%] text-center mx-auto p-2 lg:text-4xl lg:p-6	">Add members</p>
 				<div className="w-[80%] flex-1 overflow-y-scroll mx-auto text-left pt-5 overflow-x-hidden lg:*:text-3xl">
 					{userFriends && userFriends.friends.map(f => {
-						if (chatMembers && chatMembers.members.find(m => m.username === f.other_username)) {
+						if (chatMembers && chatMembers.find(m => m.username === f.other_username)) {
 							return (<div className="flex flex-row w-full">{f.other_username}<Check className="ml-auto text-black lg:size-10 hover:rotate-10 transition-all duration-150" /></div>)
 						}
 						if (addToChatIds.find(i => i === f.other_id)) {

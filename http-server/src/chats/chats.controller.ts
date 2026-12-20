@@ -9,7 +9,8 @@ import {
   UpdateMemberDto, CreateChatDto
 } from "./dto/chat.dto.js";
 import {
-  IsChatPrivilage,
+  ChatTypes,
+  IsChatPrivilage, IsChatType,
   IsHigherPriority, IsHigherThanNewRole,
   IsMessageOwner,
   Roles
@@ -21,6 +22,7 @@ import {SessionUsername} from "../common/decorators/session-username/session-use
 import type { Request } from "express";
 import {ObjectsService} from "../object/objects.service.js";
 import {PatchPictureDto} from "./dto/chat.dto.js";
+import {ChatEnum} from "../generated/prisma/enums.js";
 
 @Controller('chats')
 @UseGuards(SessionVerified)
@@ -97,12 +99,12 @@ export class ChatsController {
   }
 
   @Patch("/:chatId/members/:memberId")
-  @UseGuards(IsHigherPriority) //may need optimization
-  @UseGuards(IsHigherThanNewRole)
+  @Roles(["OWNER"])
+  @UseGuards(IsChatPrivilage)
   @HttpCode(200)
   async updateMember(@Body() body: UpdateMemberDto, @Param('chatId', ParseBigintPipe) chatId: bigint, @Param('memberId', ParseBigintPipe) memberId: bigint) {
     const { newRole } = body;
-    await this.chatsService.updateMember(memberId, chatId, newRole);
+    await this.chatsService.updateMember(memberId, newRole);
     return {success: true};
   }
 
@@ -110,7 +112,7 @@ export class ChatsController {
   @UseGuards(IsHigherPriority)
   @HttpCode(204)
   async delMember(@Param('chatId', ParseBigintPipe) chatId: bigint, @Param('memberId', ParseBigintPipe) memberId: bigint) {
-    await this.chatsService.deleteMember(memberId, chatId);
+    await this.chatsService.deleteMember(memberId);
     return {success: true};
   }
 

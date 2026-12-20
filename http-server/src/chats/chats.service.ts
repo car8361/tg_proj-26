@@ -342,10 +342,12 @@ export class ChatsService {
 	async getMembers(chatId: bigint) {
 		const userRows = await this.conn.chat_user.findMany({
 			where: { chat_id: chatId },
-			select: { privilage: true, chat_user_user_reference: { select: { id: true, username: true, picture: true, display_name: true } } }
+			select: { privilage: true, chat_id: true, id: true, chat_user_user_reference: { select: { id: true, username: true, picture: true, display_name: true } } }
 		})
 		return userRows.map(r => ({
-			id: r.chat_user_user_reference.id.toString(),
+			id: r.id.toString(),
+			user_id: r.chat_user_user_reference.id.toString(),
+			chat_id: r.chat_id.toString(),
 			username: r.chat_user_user_reference.username,
 			privilage: r.privilage,
 			picture: String(process.env.BUCKET_DOMAIN) + r.chat_user_user_reference.picture,
@@ -357,22 +359,34 @@ export class ChatsService {
 		try {
 			const friendsInfo = await this.conn.relation.findMany({
 				where: { owner_id: userId, other_id: { in: targetIds}, relationship: "FRIEND"},
-				select: { other_id: true, relation_other_user_reference: { select: {username: true} } }
+				select: { other_id: true, relation_other_user_reference: { select: {username: true} } },
 			})
 			targetIds.map(tid => {
 				if (!friendsInfo.find(fid => fid.other_id === tid)) {
 					throw new NotFoundException("Invalid target IDs");
 				}
 			})
-			await this.conn.chat_user.createMany({
-				data: friendsInfo.map(finfo => ({ chat_id: chatId, user_id: finfo.other_id, privilage: "USER", display_username: finfo.relation_other_user_reference.username }))
+			const u = await this.conn.chat_user.createMany({
+				data: friendsInfo.map(finfo => ({ chat_id: chatId, user_id: finfo.other_id, privilage: "USER", display_username: finfo.relation_other_user_reference.username })),
+			})
+			const r = await this.conn.chat_user.findMany({
+				where: {id: { in: targetIds } },
+				select: {id: true, user_id: true, chat_id: true, privilage: true, chat_user_user_reference: {select: {username: true, picture: true, display_name: true}} }
 			})
 			const users = await this.conn.chat_user.findMany({
 				where: { chat_id: chatId },
 				select: { user_id: true }
 			})
 			const roomIds = this.usersRowToEmitField(users);
-			this.gateway.emitMessageToRoom(roomIds, "chats:members:add", {chatId: chatId.toString()});
+			this.gateway.emitMessageToRoom(roomIds, "chats:members:add", r.map((v) => ({
+				id: v.id.toString(),
+				user_id: v.user_id.toString(),
+				chat_id: v.chat_id.toString(),
+				privilage: v.privilage,
+				display_name: v.chat_user_user_reference.display_name,
+				username: v.chat_user_user_reference.username,
+				picture: v.chat_user_user_reference.picture,
+			})));
 			return;
 		} catch (err) {
 			if (err instanceof Prisma.PrismaClientKnownRequestError) {
@@ -387,17 +401,27 @@ export class ChatsService {
 		}
 	}
 
-	async updateMember(userId: bigint, chatId: bigint, newRole: PrivilageEnum) {
+	async updateMember(memberId: bigint, newRole: PrivilageEnum) {
 		try {
-			await this.conn.chat_user.update({
-				where: { user_id_chat_id: { user_id: userId, chat_id: chatId }, },
-				data: { privilage: newRole }
+			const u = await this.conn.chat_user.update({
+				where: { id: memberId },
+				data: { privilage: newRole },
+				select: {id: true, user_id: true, chat_id: true, privilage: true, chat_user_user_reference: {select: {username: true, picture: true, display_name: true}} }
 			})
 			const userRows = await this.conn.chat_user.findMany({
-				where: { chat_id: chatId },
+				where: { chat_id: u.chat_id },
 			})
 			const roomIds = this.usersRowToEmitField(userRows);
-			this.gateway.emitMessageToRoom(roomIds, "chats:members:update", {chatId: chatId.toString()})
+			console.log("EMITTING TO: ", roomIds)
+			this.gateway.emitMessageToRoom(roomIds, "chats:members:update", {
+				id: u.id.toString(),
+				user_id: u.user_id.toString(),
+				chat_id: u.chat_id.toString(),
+				privilage: u.privilage,
+				display_name: u.chat_user_user_reference.display_name,
+				username: u.chat_user_user_reference.username,
+				picture: u.chat_user_user_reference.picture,
+			})
 			return;
 		} catch (err) {
 			if (err instanceof Prisma.PrismaClientKnownRequestError) {
@@ -409,16 +433,25 @@ export class ChatsService {
 		}
 	}
 
-	async deleteMember(targetId: bigint, chatId: bigint) {
+	async deleteMember(memberId: bigint) {
 		try {
-			await this.conn.chat_user.delete({
-				where: { user_id_chat_id: { user_id: targetId, chat_id: chatId}}
+			const u = await this.conn.chat_user.delete({
+				where: { id: memberId },
+				select: {id: true, user_id: true, chat_id: true, privilage: true, chat_user_user_reference: {select: {username: true, picture: true, display_name: true}} }
 			})
 			const userRows = await this.conn.chat_user.findMany({
-				where: { chat_id: chatId },
+				where: { chat_id: u.chat_id },
 			})
 			const userIds = this.usersRowToEmitField(userRows);
-			this.gateway.emitMessageToRoom(userIds, "chats:members:delete", {chatId: chatId.toString()})
+			this.gateway.emitMessageToRoom(userIds, "chats:members:delete", {
+				id: u.id.toString(),
+				user_id: u.user_id.toString(),
+				chat_id: u.chat_id.toString(),
+				privilage: u.privilage,
+				display_name: u.chat_user_user_reference.display_name,
+				username: u.chat_user_user_reference.username,
+				picture: u.chat_user_user_reference.picture,
+			})
 			return;
 		} catch (err) {
 			if (err instanceof Prisma.PrismaClientKnownRequestError) {

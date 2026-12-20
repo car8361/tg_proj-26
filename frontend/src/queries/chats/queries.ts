@@ -17,7 +17,7 @@ export const useQueryChats = () => useQuery<ChatsData>({
 	},
 })
 
-export const useQueryChatMembers = (chatId: string | null) => useQuery({
+export const useQueryChatMembers = ({chatId, enabled}: {chatId: string, enabled: boolean}) => useQuery({
 	queryKey: ["chat_members", chatId],
 	queryFn: async (): Promise<ChatMembersData> => {
 		const res = await fetch(`/api/chats/${chatId}/members`, {
@@ -29,7 +29,7 @@ export const useQueryChatMembers = (chatId: string | null) => useQuery({
 		}
 		return res.json();
 	},
-	enabled: chatId !== null,
+	enabled: enabled,
 })
 
 export const useQueryChatMessages = (chatId: string | null, enabled: boolean) => useQuery({

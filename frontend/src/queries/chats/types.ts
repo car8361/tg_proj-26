@@ -48,6 +48,8 @@ export const ChatMemberZod = z.object({
 	picture: z.string(),
 	display_name: z.string(),
 	privilage: z.string(),
+	chat_id: z.string(), //added - possible crash point if not on SS
+	user_id: z.string(),
 })
 
 export type ChatMember = z.infer<typeof ChatMemberZod>;

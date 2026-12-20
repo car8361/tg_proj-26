@@ -5,6 +5,7 @@ import {ChatEnum, PrivilageEnum} from "../generated/prisma/enums.js";
 import { Request } from "express";
 import {PrismaClientKnownRequestError} from "@prisma/client/runtime/client";
 import {string} from "zod";
+import {ChatPrivilageEnumerized} from "../prisma/types.js";
 
 /**
  * Pustí request dál pokud je vlastník zprávy
@@ -117,28 +118,35 @@ export class IsHigherPriority implements CanActivate {
 		const req: Request = context.switchToHttp().getRequest();
 		const memberId = req.params.memberId;
 		const chatId = req.params.chatId;
-		const userId = req.session.user_id;
-		if (typeof memberId !== "string" || /^\d+$/.test(memberId) || typeof chatId !== "string" || /^\d+$/.test(chatId)) {
+		const userId = req.session.userId;
+		if (typeof memberId !== "string" || !(/^\d+$/.test(memberId)) || typeof chatId !== "string" || !(/^\d+$/.test(chatId))) {
+			console.log("NOT BIGINT");
 			return false;
 		}
+		console.log(`BIGINT memberId: ${memberId}, user_id: ${userId}, member_id: ${memberId}`);
 		const users = await this.conn.chat_user.findMany({
 			where: {
-				chat_id: BigInt(memberId),
+				chat_id: BigInt(chatId),
 				OR: [
 					{user_id: userId},
-					{user_id: memberId},
+					{id: BigInt(memberId)},
 				]
 			},
-			select: {user_id: true, privilage: true},
+			select: {user_id: true, id: true, privilage: true},
 		})
-		const sr = users.find(user => user.user_id === userId);
-		const tr = users.find(user => user.user_id === BigInt(memberId));
+		console.log("USERS: ", users)
+		const sr = users.find(user => user.user_id === BigInt(userId));
+		const tr = users.find(user => user.id === BigInt(memberId));
 		if (!sr || !tr) {
+			console.log(`SR: ${sr}, TR: ${tr}, typeof SR: ${typeof sr}, typeof TR: ${typeof tr}`);
+			console.log("NOT SR, TR");
 			return false;
 		}
-		if (sr.privilage > tr.privilage) {
+		if (ChatPrivilageEnumerized[sr.privilage] > ChatPrivilageEnumerized[tr.privilage]) {
+			console.log("NOT BIGGER");
 			return false;
 		}
+		console.log("\n\nSUCCESS\n\n")
 		return true;
 	}
 }
@@ -163,14 +171,14 @@ export class IsHigherThanNewRole implements CanActivate {
 		const newRole = req.body.newRole;
 		const uid = req.session.user_id;
 		const cid = req.params.chat_id;
-		const nl = PrivilageEnum[newRole as keyof typeof PrivilageEnum];
+		const nl = ChatPrivilageEnumerized[newRole];
 		if (!newRole || !uid || !cid || !nl) return false;
 		const q = await this.conn.chat_user.findFirst({
 			where: {chat_id: cid, user_id: uid},
 			select: {privilage: true}
 		})
 		if (!q) return false;
-		if (q.privilage <= nl) {
+		if (ChatPrivilageEnumerized[q.privilage] <= nl) {
 			return false;
 		}
 		return true;
