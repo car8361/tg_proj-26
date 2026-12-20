@@ -22,7 +22,12 @@
 <ol>
     <li>Navigate to <ins>/example.env</ins>, create <ins>/.env</ins> and fill in the values</li>
 </ol>
-<h3>Cloudflare worker (soon to be released) - Not in this version</h3>
+<h3>Cloudflare worker</h3>
+<ol>
+    <li>Configure your wrangler.jsonc like example.wrangler.jsonc</li>
+    <li>Bind the R2 bucket notification to go to the set queue</li>
+    <li>Deploy with npx wrangler deploy</li>
+</ol>
 
 
 <h2 style="text-align: center;">How to use</h2>
@@ -49,7 +54,7 @@
 - **/login** - login
 - **/register** - register
 
-**Frontend routes [PROTECTED]**
+**Frontend routes | Authentication required**
 - **/chats**
 - **/friends**
 - **/settings**
@@ -62,6 +67,12 @@
 
 
 <h2 style="text-align: center;">Terra weeks</h2>
+
+W9
+- Continuing and adding websockets features
+- Continuing the file features (uploading files to chat not done)
+- Adding a hierarchy system (not many features though)
+- Alot of debugging
 
 W8
 - Alerts update + fixation

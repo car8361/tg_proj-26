@@ -28,8 +28,8 @@
 		"binding": "IMAGES"
 	},
 	"vars": {
-		"CLOUDFLARE_WORKER_SECRET": "da1d384287d0c4c1a5b8312ee5a8a50d69ece59ddbe77a315dac69557f58b56ccb34bc63082fb1fbb1ad476704a91a15710c19315c1416f56c95d2c3ab0894db",
-		"DESTINATION_DOMAIN": "dev.dnck.dev"
+		"CLOUDFLARE_WORKER_SECRET": "same as in ../http-server/.env",
+		"DESTINATION_DOMAIN": "domain"
 	}
 
 	/**
