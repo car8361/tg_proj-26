@@ -2,9 +2,10 @@ import {io, Socket} from "socket.io-client";
 import {useQueryAuth} from "./queries/auth/queries.ts";
 import {type ReactNode, useEffect} from "react";
 import {queryClient} from "./queryClient.ts";
-import type {ChatMember, ChatMessage} from "./queries/chats/types.ts";
-import {appendMessage, changeMessage, deleteMessage} from "./MessageStorage.ts";
-import {appendMember, appendMembers, removeMember, updateMember, updateMembers} from "./MemberStorage.ts";
+import type {ChatBody, ChatMember, ChatMessage} from "./queries/chats/types.ts";
+import {appendMessage, changeMessage, deleteMessage} from "./storages/MessageStorage.ts";
+import {appendMember, appendMembers, removeMember, updateMember, updateMembers} from "./storages/MemberStorage.ts";
+import {appendChat, removeChat, updateChat} from "./storages/ChatsStorage.ts";
 
 const socket = import.meta.env.VITE_DEV === "true" ?
 	io("localhost:3000",{
@@ -16,14 +17,15 @@ const socket = import.meta.env.VITE_DEV === "true" ?
 });
 
 const wsEndpoints = [
-	{"url": "chats:messages:sent", "func": (data: ChatMessage) => {appendMessage(data)}}, //needs optimalization (maybe caching users and user id search on FE)
-	{"url": "chats:messages:delete", "func": (data: ChatMessage) => {deleteMessage(data)} },
-	{"url": "chats:messages:update", "func": (data: ChatMessage) => {changeMessage(data)} },
-	{"url": "chats:update", "func": (data: { chatId: string, name: string }) => {} },
-	{"url": "chats:delete", "func": (data: { chatId: string}) => {} },
-	{"url": "chats:members:add", "func": (data: ChatMember[] ) => { console.log(`RECV: ${data[0].privilage}`); appendMembers(data) } },
-	{"url": "chats:members:update", "func": (data: ChatMember[] ) => { updateMembers(data) } },
-	{"url": "chats:members:delete", "func": (data: ChatMember) => { removeMember(data) } },
+	{"url": "chats:messages:sent", "func": (data: ChatMessage) => {appendMessage(data)}}, //WORKING
+	{"url": "chats:messages:delete", "func": (data: ChatMessage) => {deleteMessage(data)} }, ///WORKING
+	{"url": "chats:messages:update", "func": (data: ChatMessage) => {changeMessage(data)} }, ///WORKING
+	{"url": "chats:add", "func": (data: ChatBody) => {appendChat(data)} },
+	{"url": "chats:update", "func": (data: ChatBody) => {updateChat(data)} },
+	{"url": "chats:delete", "func": (data: ChatBody) => {removeChat(data)} },
+	{"url": "chats:members:add", "func": (data: ChatMember[] ) => { appendMembers(data) } }, //WORKING
+	{"url": "chats:members:update", "func": (data: ChatMember[] ) => { updateMembers(data) } }, //WORKING
+	{"url": "chats:members:delete", "func": (data: ChatMember) => { removeMember(data) } }, //WORKING
 	{"url": "relations:invites:ingoing", "func": (data: { username: string, userId: string }) => {queryClient.invalidateQueries({queryKey: ["invites_pending"]})} },
 	{"url": "relations:invites:delete", "func": () => {queryClient.invalidateQueries({queryKey: ["invites_pending"]}); queryClient.invalidateQueries({queryKey: ["invites_outgoing"]})} },
 	{"url": "relations:invites:accepted", "func": () => {queryClient.invalidateQueries({queryKey: ["invites_pending"]}); queryClient.invalidateQueries({queryKey: ["invites_outgoing"]}); queryClient.invalidateQueries({queryKey: ["friends"]})} },

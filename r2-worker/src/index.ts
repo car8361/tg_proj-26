@@ -90,6 +90,7 @@ export default {
 				headers: {"Authorization": String(env.CLOUDFLARE_WORKER_SECRET), "Content-Type": "application/json"},
 				body: JSON.stringify({destination: String(destination), metadata: value}),
 			})
+			console.log(res.statusText);
 			const data = await res.json() as {path?: string};
 			if (data?.path) {
 				await env.BUCKET.delete(data.path);

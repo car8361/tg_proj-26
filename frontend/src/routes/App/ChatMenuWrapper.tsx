@@ -8,13 +8,12 @@ import NavigationPanel from "../../components/AppNavigationPanel.tsx";
 import {useQueryAuth} from "../../queries/auth/queries.ts";
 import {useMutationChat, useMutationDeleteChat} from "../../queries/chats/mutations.ts";
 import type {ChatsData} from "../../queries/chats/types.ts";
+import {useChatsStorage} from "../../storages/ChatsStorage.ts";
 
 function ChatsMenuInjector({children} : {children: ReactNode}) {
 	const navigate = useNavigate();
 	const { pathname } = useLocation();
 	const [params, setParams] = useSearchParams();
-
-	const {data: chatsData, isLoading: chatsLoading} = useQueryChats();
 
 	const chatId = params.get("chatId");
 	const showMembers = params.get("showMembers");
@@ -33,7 +32,7 @@ function ChatsMenuInjector({children} : {children: ReactNode}) {
 	return (
 		<div className="flex min-h-dvh">
 			<aside className={`${(pathname === "/chats" && !chatId) ? "flex" : "hidden"} md:flex! md:w-100 w-full`}>
-				<ChatsMenu chatsData={chatsData} chatsLoading={chatsLoading} />
+				<ChatsMenu />
 			</aside>
 			{children}
 		</div>
@@ -42,7 +41,7 @@ function ChatsMenuInjector({children} : {children: ReactNode}) {
 
 export default ChatsMenuInjector;
 
-function ChatsMenu({chatsData, chatsLoading} : {chatsData: ChatsData | undefined, chatsLoading: boolean}) {
+function ChatsMenu() {
 	const navigate = useNavigate();
 
 	const createChat = useMutationChat();
@@ -59,7 +58,7 @@ function ChatsMenu({chatsData, chatsLoading} : {chatsData: ChatsData | undefined
 
 	window.scrollTo(0, 0);
 
-	console.log("CHATS WRAPPER RECVD: ", chatsData);
+	const chatsStorage = useChatsStorage();
 
 	return (
 		<div className="flex flex-1 md:w-[20vw] flex-col">
@@ -77,8 +76,8 @@ function ChatsMenu({chatsData, chatsLoading} : {chatsData: ChatsData | undefined
 				</div>
 			</div>
 			<div className="flex flex-1 flex-col gap-1 overflow-y-scroll w-[90%] mx-auto">
-				<LoadingChat loading={chatsLoading} length={8}>
-					{chatsData?.chats.map((c, i) => (
+				<LoadingChat loading={chatsStorage.isLoading} length={8}>
+					{chatsStorage.chats.map((c, i) => (
 						<div className={`bg-gray-200 rounded-lg px-2 h-20 flex group cursor-pointer hover:bg-gray-100 transition-all duration-75`}
 						     onClick={() => { navigate("/chats?chatId=" + c.id)}}
 						>

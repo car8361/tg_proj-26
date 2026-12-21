@@ -1,6 +1,6 @@
 import {useEffect, useSyncExternalStore} from "react";
-import type {ChatMessage} from "./queries/chats/types.ts";
-import {useQueryChatMessages} from "./queries/chats/queries.ts";
+import type {ChatMessage} from "../queries/chats/types.ts";
+import {useQueryChatMessages} from "../queries/chats/queries.ts";
 
 const listeners = new Set<() => void>();
 

@@ -1,6 +1,6 @@
 import {useEffect, useSyncExternalStore} from "react";
-import type {ChatMember} from "./queries/chats/types.ts";
-import {useQueryChatMembers} from "./queries/chats/queries.ts";
+import type {ChatMember} from "../queries/chats/types.ts";
+import {useQueryChatMembers} from "../queries/chats/queries.ts";
 
 const garbageField: ChatMember[] = [];
 

@@ -42,7 +42,7 @@ export class SocketGateway implements OnGatewayInit {
   @SubscribeMessage("room:join")
   async joinRoom(@ConnectedSocket() client: Socket) {
     const userId = client.request.session.userId;
-    await client.join(`chat:${userId.toString()}`);
+    await client.join(userId.toString());
     return { ok: true };
   }
 

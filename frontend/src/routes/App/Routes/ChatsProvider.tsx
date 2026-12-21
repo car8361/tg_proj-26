@@ -56,14 +56,14 @@ import {
 	useMutationPatchMessage, useMutationPatchRoleMember, useMutationSendMessage
 } from "../../../queries/chats/mutations.ts";
 import type {ChatMember, ChatMembersData} from "../../../queries/chats/types.ts";
-import {useMessageStorage} from "../../../MessageStorage.ts";
+import {useMessageStorage} from "../../../storages/MessageStorage.ts";
 import type { ChatBody } from "../../../queries/chats/types.ts";
 import ProfileChanger from "../../../components/ProfileChanger.tsx";
 import {useMutationImageCloudflare} from "../../../queries/cloudflare/mutations.ts";
 import type {MeData} from "../../../queries/me/types.ts";
 import {useQueryMe} from "../../../queries/me/queries.ts";
 import {PrivilageEnum, PrivilageOrder} from "../../../queries/utils.ts";
-import {useMemberStorage} from "../../../MemberStorage.ts";
+import {useMemberStorage} from "../../../storages/MemberStorage.ts";
 
 export function Members({selectedChat, chatId, className} : {selectedChat: ChatBody, chatId: string | null, className?: string}) {
 	const {data: meData} = useQueryMe();

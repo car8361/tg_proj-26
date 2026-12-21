@@ -328,7 +328,7 @@ export class ChatsService {
 			})
 
 			const roomIds = this.usersRowToEmitField(userIdsRows);
-			this.gateway.emitMessageToRoom(roomIds, "chats:delete", {chatId: chatId.toString()})
+			//needs emit
 		} catch (err) {
 			if (err instanceof Prisma.PrismaClientKnownRequestError) {
 				if (err.code === "P2025") {
@@ -378,6 +378,20 @@ export class ChatsService {
 				username: v.chat_user_user_reference.username,
 				picture: v.chat_user_user_reference.picture,
 			})));
+			const chat = await this.conn.chat.findFirst({
+				where: {id: chatId},
+				select: {id: true, name: true, picture: true, type: true, created_at: true}
+			})
+			this.gateway.emitMessageToRoom([...targetIds.map((v) => v.toString())], "chats:add", Object.fromEntries(
+					Object.entries(chat!).map(([key, value]) => {
+						if (typeof value === "bigint")
+						{
+							return ([key, value.toString()]);
+						} else {
+							return ([key, value]);
+						}
+					})
+				))
 			return;
 		} catch (err) {
 			if (err instanceof Prisma.PrismaClientKnownRequestError) {
@@ -399,7 +413,7 @@ export class ChatsService {
 				await this.conn.$transaction(async (t) => {
 					const qm = await t.chat_user.update({
 						where: {id: memberId},
-						data: {role: newRole},
+						data: {privilage: newRole},
 						select: {id: true, user_id: true, chat_id: true, privilage: true, chat_user_user_reference: {select: {username: true, picture: true, display_name: true}} }
 					})
 					const qu = await t.chat_user.update({
@@ -409,7 +423,7 @@ export class ChatsService {
 					})
 					u.push(qm);
 					u.push(qu);
-				})
+				}).catch(err => console.error(err));
 			} else {
 				const q = await this.conn.chat_user.update({
 					where: { id: memberId },
@@ -462,6 +476,20 @@ export class ChatsService {
 				username: u.chat_user_user_reference.username,
 				picture: u.chat_user_user_reference.picture,
 			})
+			const chat = await this.conn.chat.findFirst({
+				where: {id: u.chat_id},
+				select: {id: true, name: true, picture: true, type: true, created_at: true}
+			})
+			this.gateway.emitMessageToRoom([u.user_id.toString()], "chats:delete", Object.fromEntries(
+				Object.entries(chat!).map(([key, value]) => {
+					if (typeof value === "bigint")
+					{
+						return ([key, value.toString()]);
+					} else {
+						return ([key, value]);
+					}
+				})
+			))
 			return;
 		} catch (err) {
 			if (err instanceof Prisma.PrismaClientKnownRequestError) {
@@ -494,11 +522,23 @@ export class ChatsService {
 				throw new ConflictException("Group must be empty");
 			}
 		}
-		await this.conn.chat.delete({
+		const chat = await this.conn.chat_user.delete({
 			where: {
-				id: chatId
+				user_id_chat_id: {user_id: userId, chat_id: chatId},
+				select: {id: true, name: true, picture: true, type: true, created_at: true}
 			}
 		})
+		this.gateway.emitMessageToRoom([userId.toString()], "chats:delete", Object.fromEntries(
+			Object.entries(chat!).map(([key, value]) => {
+				if (typeof value === "bigint")
+				{
+					return ([key, value.toString()]);
+				} else {
+					return ([key, value]);
+				}
+			})
+		))
+		return;
 	}
 
 	async getChatUserPrivilages(userId: bigint, chatId: bigint) {
@@ -522,18 +562,11 @@ export class ChatsService {
 
 	}*/
 
-	async changeImage(chatId: bigint, path: string) {
-		await this.conn.chat.update({
-			where: {id: chatId},
-			data: {picture: path}
-		})
-	}
-
 	private usersRowToEmitField(rowsUserIds: { user_id: bigint }[]) {
 		let roomIds = [];
 		console.log("UsersRowToEmitField RECEIVER: ", rowsUserIds);
 		for (let i = 0; i < rowsUserIds.length; i++) {
-			roomIds.push(`chat:${rowsUserIds[i].user_id.toString()}`);
+			roomIds.push(rowsUserIds[i].user_id.toString());
 		}
 		return roomIds;
 	}
