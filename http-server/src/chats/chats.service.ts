@@ -564,7 +564,6 @@ export class ChatsService {
 
 	private usersRowToEmitField(rowsUserIds: { user_id: bigint }[]) {
 		let roomIds = [];
-		console.log("UsersRowToEmitField RECEIVER: ", rowsUserIds);
 		for (let i = 0; i < rowsUserIds.length; i++) {
 			roomIds.push(rowsUserIds[i].user_id.toString());
 		}

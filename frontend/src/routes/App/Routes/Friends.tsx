@@ -36,6 +36,7 @@ import {
 	useMutationInvitesDelete
 } from "../../../queries/relations/mutations.ts";
 import {useMutationChat} from "../../../queries/chats/mutations.ts";
+import Loading from "../../../components/Loading.tsx";
 
 function Friends() {
 	const navigate = useNavigate();
@@ -95,140 +96,142 @@ function Friends() {
 
 	return (
 			<div className="flex flex-col flex-1 min-w-0 w-full min-h-dvh">
-				<div className="flex md:hidden h-10 bg-gray-100">
-					<button className="cursor-pointer bg-white group transition-all duration-150 px-2 rounded-r-full lg:hidden" onClick={() => {navigate("/chats");}}>
-						<ChevronLeft className="size-10 group-hover:-translate-x-1" />
-					</button>
-				</div>
-				<div>
-					<h1 className={`font-bold text-3xl text-digital-600 text-center text-balance my-2 lg:text-5xl`}>Send a friend request!</h1>
-					<div className={`
-						flex flex-row min-w-0
-						w-[80%] mx-auto
-						bg-gray-100
-						rounded-full
-						p-2
-						max-w-[800px]
-						hover:bg-gray-50
-						transition-all
-					`}>
-						<input value={sendField} placeholder="Type the username" className={`
-						p-1
-						flex flex-1 min-w-0
-						outline-none
-						lg:text-4xl
-						w-[75%]
-						text-center
-						`}
-						onChange={(e) => setSendField(e.target.value)}
-						></input>
-						<button className="ml-auto bg-digital-500 text-white group p-2 rounded-full cursor-pointer"
-							onClick={() => sendRequest.mutate({targetName: sendField})}
-						>
-							<SendHorizontal className="lg:size-12 group-hover:translate-x-1 transition-all"/>
+				<Loading isLoading={friendsLoading} className="w-50 aspect-square mx-auto my-auto">
+					<div className="flex md:hidden h-10 bg-gray-100">
+						<button className="cursor-pointer bg-white group transition-all duration-150 px-2 rounded-r-full lg:hidden" onClick={() => {navigate("/chats");}}>
+							<ChevronLeft className="size-10 group-hover:-translate-x-1" />
 						</button>
 					</div>
-				</div>
-				{inviteRes.length > 0 && (
-					<h2 className="text-center font-bold text-2xl text-balance lg:text-4xl">{inviteRes}</h2>
-				)}
-				<div className="flex flex-col min-w-0 my-4">
-					<h2 className={`
-						text-center font-bold text-2xl text-digital-500 lg:text-5xl my-2 lg:my-6
-					`}>Your friends</h2>
-					<div className={`
-						w-[80%] mx-auto bg-digital-200 flex flex-col min-w-0
-						max-h-[80vh] overflow-y-scroll max-w-[800px]
-					`}>
-						<div ref={refs.setReference} className={`
-							flex flex-row flex-1 justify-evenly bg-digital-500 gap-2 p-2 lg:text-3xl
-						`}>
-							<input className={`
-								flex flex-1 min-w-0
-								border-l border-l-white border-l-4
-								px-3
-								outline-none flex-1
-								transition-all duration-150
-								focus:border-b focus:border-b-white
-								text-white
-								p-1
-							`} />
-							<div className="flex flex-row ml-auto min-w-0">
-								<button>
-									<Search className={`lg:size-10 text-white cursor-pointer hover:rotate-8 transition-all ease duration-75`}/>
-								</button>
-								<button {...getReferenceProps()}>
-									<Funnel className={`lg:size-10 text-white cursor-pointer hover:rotate-8 transition-all ease duration-75`}/>
-								</button>
-							</div>
-							{isMounted && (
-								<div ref={refs.setFloating}
-								     {...getFloatingProps()}
-									 style={floatingStyles} className="z-10">
-									<div data-status={status}
-										 className={`p-1 gap-2 bg-digital-400 flex flex-col z-2 min-w-0
-											transition duration-200 ease-out
-											opacity-0 -translate-y-2
-											data-[status=open]:opacity-100 
-										`}
-									>
-										<button className="cursor-pointer hover:translate-x-1 bg-digital-500 rounded-md transition-all hover:bg-digital-400">
-											<Leaf className={`lg:size-10 text-white`} />
-										</button>
-										<button className="cursor-pointer hover:translate-x-1 bg-digital-500 rounded-md transition-all hover:bg-digital-400">
-											<Clock className={`lg:size-10 text-white`} />
-										</button>
-										<button className="cursor-pointer hover:translate-x-1 bg-digital-500 rounded-md transition-all hover:bg-digital-400">
-											<ClockFading className={`lg:size-10 text-white`} />
-										</button>
-									</div>
-								</div>
-							)}
-						</div>
-						<ul className="flex flex-col min-w-0 w-full p-2 overflow-y-scroll max-h-[40cqh] min-h-[20cqh]">
-							{confirmActive && (
-								<Confirm data={confirmData} />
-							)}
-							{friendsData && friendsData.friends.map((v, i) => (
-								<li key={i} className="flex flex-row h-10 items-center odd:bg-digital-200 even:bg-digital-100 w-full lg:font-bold lg:text-2xl">
-									<p className="flex-1 min-w-0 overflow-hidden truncate p-2 text-white">{v.other_username}</p>
-									<button className="cursor-pointer hover:translate-x-1 transition-all duration-150 hover:bg-red-500" onClick={() => setConfirmActive(true)}>
-										<X className="text-white lg:size-10" />
-									</button>
-								</li>
-							))}
-						</ul>
-					</div>
-				</div>
-				<div className="flex flex-col min-w-0 my-4">
 					<div>
-						<h2 className={`text-center font-bold text-digital-500 text-2xl lg:text-5xl my-2 lg:my-6`}>Friend Invites</h2>
-						<div className={`w-[80%] max-w-[800px] bg-digital-500 mx-auto flex flex-row items-center justify-around relative border border-digital-500 border-b-transparent h-10 lg:h-15 lg:text-3xl rounded-t-2xl`}>
-							{invitesOptions.map((v, i) => (
-								<button className={`font-bold text-white truncate z-2 hover:-translate-y-1 transition-all duration-200 ${i === invitesSelected ? "-translate-y-1 hover:-translate-y-0 cursor-default" : "cursor-pointer"}`} onClick={() => setInvitesSelected(i)}>{v.name}</button>
-							))}
-						</div>
-						<div className={`w-[80%] max-w-[800px] min-h-[20vh] bg-digital-300 mx-auto flex flex-col border border-digital-500 border-t-transparent max-h-[40dvh] overflow-y-scroll rounded-b-lg`}>
-							<LoadingList isLoading={selectedInviteOption.isLoading} amount={8}>
-								{selectedInviteOption.data && selectedInviteOption.data.invites.length > 0 ? (
-									selectedInviteOption.data.invites.map((v, i) => (
-										<li className="flex flex-row h-10 items-center odd:bg-digital-200 even:bg-digital-100 w-full">
-											<p className="flex-1 min-w-0 overflow-hidden truncate p-2 text-white">{v.username}</p>
-											<button onClick={() => {
-												acceptRequest.mutate(v.invite_id);
-											}}><Check className="text-white" /></button>
-											<button onClick={() => {
-												rejectRequest.mutate(v.invite_id);
-											}}><X className="text-white" /></button>
-										</li>
-									))
-								) : (
-									<p className="font-bold text-white text-center my-auto lg:text-4xl">No invites.</p>
-								)}
-							</LoadingList>
+						<h1 className={`font-bold text-3xl text-digital-600 text-center text-balance my-2 lg:text-5xl`}>Send a friend request!</h1>
+						<div className={`
+							flex flex-row min-w-0
+							w-[80%] mx-auto
+							bg-gray-100
+							rounded-full
+							p-2
+							max-w-[800px]
+							hover:bg-gray-50
+							transition-all
+						`}>
+							<input value={sendField} placeholder="Type the username" className={`
+							p-1
+							flex flex-1 min-w-0
+							outline-none
+							lg:text-4xl
+							w-[75%]
+							text-center
+							`}
+							onChange={(e) => setSendField(e.target.value)}
+							></input>
+							<button className="ml-auto bg-digital-500 text-white group p-2 rounded-full cursor-pointer"
+								onClick={() => sendRequest.mutate({targetName: sendField})}
+							>
+								<SendHorizontal className="lg:size-12 group-hover:translate-x-1 transition-all"/>
+							</button>
 						</div>
 					</div>
-				</div>
+					{inviteRes.length > 0 && (
+						<h2 className="text-center font-bold text-2xl text-balance lg:text-4xl">{inviteRes}</h2>
+					)}
+					<div className="flex flex-col min-w-0 my-4">
+						<h2 className={`
+							text-center font-bold text-2xl text-digital-500 lg:text-5xl my-2 lg:my-6
+						`}>Your friends</h2>
+						<div className={`
+							w-[80%] mx-auto bg-digital-200 flex flex-col min-w-0
+							max-h-[80vh] overflow-y-scroll max-w-[800px]
+						`}>
+							<div ref={refs.setReference} className={`
+								flex flex-row flex-1 justify-evenly bg-digital-500 gap-2 p-2 lg:text-3xl
+							`}>
+								<input className={`
+									flex flex-1 min-w-0
+									border-l border-l-white border-l-4
+									px-3
+									outline-none flex-1
+									transition-all duration-150
+									focus:border-b focus:border-b-white
+									text-white
+									p-1
+								`} />
+								<div className="flex flex-row ml-auto min-w-0">
+									<button>
+										<Search className={`lg:size-10 text-white cursor-pointer hover:rotate-8 transition-all ease duration-75`}/>
+									</button>
+									<button {...getReferenceProps()}>
+										<Funnel className={`lg:size-10 text-white cursor-pointer hover:rotate-8 transition-all ease duration-75`}/>
+									</button>
+								</div>
+								{isMounted && (
+									<div ref={refs.setFloating}
+										 {...getFloatingProps()}
+										 style={floatingStyles} className="z-10">
+										<div data-status={status}
+											 className={`p-1 gap-2 bg-digital-400 flex flex-col z-2 min-w-0
+												transition duration-200 ease-out
+												opacity-0 -translate-y-2
+												data-[status=open]:opacity-100 
+											`}
+										>
+											<button className="cursor-pointer hover:translate-x-1 bg-digital-500 rounded-md transition-all hover:bg-digital-400">
+												<Leaf className={`lg:size-10 text-white`} />
+											</button>
+											<button className="cursor-pointer hover:translate-x-1 bg-digital-500 rounded-md transition-all hover:bg-digital-400">
+												<Clock className={`lg:size-10 text-white`} />
+											</button>
+											<button className="cursor-pointer hover:translate-x-1 bg-digital-500 rounded-md transition-all hover:bg-digital-400">
+												<ClockFading className={`lg:size-10 text-white`} />
+											</button>
+										</div>
+									</div>
+								)}
+							</div>
+							<ul className="flex flex-col min-w-0 w-full p-2 overflow-y-scroll max-h-[40cqh] min-h-[20cqh]">
+								{confirmActive && (
+									<Confirm data={confirmData} />
+								)}
+								{friendsData && friendsData.friends.map((v, i) => (
+									<li key={i} className="flex flex-row h-10 items-center odd:bg-digital-200 even:bg-digital-100 w-full lg:font-bold lg:text-2xl">
+										<p className="flex-1 min-w-0 overflow-hidden truncate p-2 text-white">{v.other_username}</p>
+										<button className="cursor-pointer hover:translate-x-1 transition-all duration-150 hover:bg-red-500" onClick={() => setConfirmActive(true)}>
+											<X className="text-white lg:size-10" />
+										</button>
+									</li>
+								))}
+							</ul>
+						</div>
+					</div>
+					<div className="flex flex-col min-w-0 my-4">
+						<div>
+							<h2 className={`text-center font-bold text-digital-500 text-2xl lg:text-5xl my-2 lg:my-6`}>Friend Invites</h2>
+							<div className={`w-[80%] max-w-[800px] bg-digital-500 mx-auto flex flex-row items-center justify-around relative border border-digital-500 border-b-transparent h-10 lg:h-15 lg:text-3xl rounded-t-2xl`}>
+								{invitesOptions.map((v, i) => (
+									<button className={`font-bold text-white truncate z-2 hover:-translate-y-1 transition-all duration-200 ${i === invitesSelected ? "-translate-y-1 hover:-translate-y-0 cursor-default" : "cursor-pointer"}`} onClick={() => setInvitesSelected(i)}>{v.name}</button>
+								))}
+							</div>
+							<div className={`w-[80%] max-w-[800px] min-h-[20vh] bg-digital-300 mx-auto flex flex-col border border-digital-500 border-t-transparent max-h-[40dvh] overflow-y-scroll rounded-b-lg`}>
+								<LoadingList isLoading={selectedInviteOption.isLoading} amount={8}>
+									{selectedInviteOption.data && selectedInviteOption.data.invites.length > 0 ? (
+										selectedInviteOption.data.invites.map((v, i) => (
+											<li className="flex flex-row h-10 items-center odd:bg-digital-200 even:bg-digital-100 w-full">
+												<p className="flex-1 min-w-0 overflow-hidden truncate p-2 text-white">{v.username}</p>
+												<button onClick={() => {
+													acceptRequest.mutate(v.invite_id);
+												}}><Check className="text-white" /></button>
+												<button onClick={() => {
+													rejectRequest.mutate(v.invite_id);
+												}}><X className="text-white" /></button>
+											</li>
+										))
+									) : (
+										<p className="font-bold text-white text-center my-auto lg:text-4xl">No invites.</p>
+									)}
+								</LoadingList>
+							</div>
+						</div>
+					</div>
+				</Loading>
 			</div>
 	)
 }

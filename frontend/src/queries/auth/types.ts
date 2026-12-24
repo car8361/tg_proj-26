@@ -8,6 +8,15 @@ export const AuthDataZod = z.object({
 
 export type AuthData = z.infer<typeof AuthDataZod>;
 
+export const UserDataZod = z.object({
+	id: z.string(),
+	description: z.string(),
+	picture: z.string(),
+	display_name: z.string(),
+})
+
+export type UserData = z.infer<typeof UserDataZod>;
+
 export const LoginBodyZod = z.object({
 	identifier: z.string(),
 	password: z.string()

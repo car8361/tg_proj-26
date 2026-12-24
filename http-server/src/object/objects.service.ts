@@ -1,13 +1,13 @@
 import {BadRequestException, ConflictException, Injectable} from '@nestjs/common';
 import {PutObjectCommand, S3Client} from "@aws-sdk/client-s3";
 import { getSignedUrl} from "@aws-sdk/s3-request-presigner";
-import { randomUUID } from "node:crypto";
 import {PrismaService} from "../prisma/prisma.service.js";
+import {SocketGateway} from "../socket/socket.gateway.js";
 
 @Injectable()
 export class ObjectsService {
 	private S3Client: S3Client;
-	constructor(private readonly conn: PrismaService) {
+	constructor(private readonly conn: PrismaService, private readonly gateway: SocketGateway) {
 		if (!process.env.S3_API) {
 			throw new Error("Missing S3 API in .env");
 		}
@@ -41,35 +41,50 @@ export class ObjectsService {
 	}
 
 	async saveUpload(destination: string, metadata: string) {
-		console.log("\n\n\n\nRECEIVED DEST: ", destination, "\n, METADATA: ", metadata, "\n\n\n\n");
 		const s = metadata.split(":");
 		const id = s.pop();
 		const type = s.pop();
 		if (!type || !id) throw new BadRequestException("Invalid upload key");
 		const bid = BigInt(id);
 		switch (type) {
-			case "uid":
+			case "uid": {
 				const ru = await this.conn.user.findFirstOrThrow({
 					where: {id: bid},
 					select: {picture: true}
 				}).catch(() => {throw new ConflictException("Invalid user id")})
-				await this.conn.user.update({
+				const u = await this.conn.user.update({
 					where: {id: bid},
 					data: {picture: destination}
 				})
+				const t = await this.conn.relation.findMany({
+					where: {relation_other_user_reference: {id: u.id}},
+					select: {relation_owner_user_reference: {select: {id: true}}}
+				})
+				const uids = t.map(v => v.relation_owner_user_reference.id.toString());
+				this.gateway.emitMessageToRoom(uids, "users:update", u);
 				return ru?.picture;
 				break;
-			case "cid":
+			}
+			case "cid": {
 				const rc = await this.conn.chat.findFirstOrThrow({
 					where: {id: bid},
 					select: {picture: true}
-				}).catch(() => {throw new ConflictException("Invalid chat id")})
-				await this.conn.chat.update({
+				}).catch(() => {
+					throw new ConflictException("Invalid chat id")
+				})
+				const ch = await this.conn.chat.update({
 					where: {id: bid},
 					data: {picture: destination}
 				})
+				const t = await this.conn.chat_user.findMany({
+					where: {id: ch.id},
+					select: {user_id: true}
+				})
+				const uids = t.map(v => v.user_id.toString());
+				this.gateway.emitMessageToRoom(uids, "chats:update", ch);
 				return rc?.picture;
 				break;
+			}
 		}
 		return;
 	}

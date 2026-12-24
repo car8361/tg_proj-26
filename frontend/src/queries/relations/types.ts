@@ -7,6 +7,17 @@ export const FriendRequestOutgoingBodyZod = z.object({
 
 export type FriendRequestOutgoingBody = z.infer<typeof FriendRequestOutgoingBodyZod>;
 
+export const FriendBodyZod = z.object({
+	owner_username: z.string(),
+	other_username: z.string(),
+	owner_id: z.string(),
+	other_id: z.string(),
+	other_picture: z.string(),
+	other_display_name: z.string(),
+})
+
+export type FriendBody = z.infer<typeof FriendBodyZod>;
+
 export const FriendsDataZod = z.object({
 	success: z.boolean(),
 	friends: z.object({
