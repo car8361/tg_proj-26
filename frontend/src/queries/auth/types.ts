@@ -9,7 +9,7 @@ export const AuthDataZod = z.object({
 export type AuthData = z.infer<typeof AuthDataZod>;
 
 export const UserDataZod = z.object({
-	id: z.string(),
+	user_id: z.string(),
 	picture: z.string(),
 	display_name: z.string(),
 	username: z.string(),

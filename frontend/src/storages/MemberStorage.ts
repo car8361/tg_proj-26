@@ -1,7 +1,7 @@
-import {useEffect, useSyncExternalStore} from "react";
+import {useEffect, useMemo, useSyncExternalStore} from "react";
 import type {ChatMember} from "../queries/chats/types.ts";
 import {useQueryChatMembers} from "../queries/chats/queries.ts";
-import {appendUsersUnique, appendUserUnique} from "./UserStorage.ts";
+import {appendUsersUnique, appendUserUnique, findAndMergeUser, useUsersStorage} from "./UserStorage.ts";
 import z from "zod";
 import {Relation} from "../queries/utils.ts";
 import {UserDataZod} from "../queries/auth/types.ts";
@@ -35,7 +35,7 @@ const subscribe = (listener: () => void) => {
 }
 
 const getSnapshot = (chatId: string) => {
-	return members[chatId];
+	return members[chatId] ?? garbageField;
 }
 
 export const appendMember = (member: ChatMember) => {
@@ -96,5 +96,15 @@ export const useMemberStorage = (chatId: string | null) => {
 		appendUsersUnique(z.array(UserDataZod).parse(membersData.members));
 		notify();
 	}, [membersData, membersLoading]);
-	return useSyncExternalStore(subscribe, () => getSnapshot(chatId));
+	const membersStore = useSyncExternalStore(subscribe, () => getSnapshot(chatId));
+	const usersStore = useUsersStorage();
+	console.log(
+		"server", membersData?.members,
+		"store", membersStore,
+		"users", usersStore,
+	);
+
+	return useMemo(() => {
+		return membersStore ? findAndMergeUser(membersStore) : garbageField;
+	}, [membersStore, usersStore])
 }
