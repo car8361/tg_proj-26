@@ -6,9 +6,10 @@ import type {ChatBody, ChatMember, ChatMessage} from "./queries/chats/types.ts";
 import {appendMessage, changeMessage, deleteMessage} from "./storages/MessageStorage.ts";
 import {appendMember, appendMembers, removeMember, updateMember, updateMembers} from "./storages/MemberStorage.ts";
 import {appendChat, removeChat, updateChat} from "./storages/ChatsStorage.ts";
-import {data} from "react-router";
 import {updateUser} from "./storages/UserStorage.ts";
 import type {UserData} from "./queries/auth/types.ts";
+
+import {type ChatMemberWsRes} from "../../http-server/src/shared/types.js";
 
 const socket = import.meta.env.VITE_DEV === "true" ?
 	io("localhost:3000",{
@@ -26,9 +27,9 @@ const wsEndpoints = [
 	{"url": "chats:add", "func": (data: ChatBody) => {appendChat(data)} }, //WORKING
 	{"url": "chats:update", "func": (data: ChatBody) => {updateChat(data)} }, //WORKING
 	{"url": "chats:delete", "func": (data: ChatBody) => {removeChat(data)} }, //WORKING
-	{"url": "chats:members:add", "func": (data: ChatMember[] ) => { appendMembers(data) } },//SS CHANGES REQUIRED //WORKING
-	{"url": "chats:members:update", "func": (data: ChatMember[] ) => { updateMembers(data) } }, //WORKING
-	{"url": "chats:members:delete", "func": (data: ChatMember) => { removeMember(data) } }, //WORKING
+	{"url": "chats:members:add", "func": (data: ChatMemberWsRes[] ) => { appendMembers(data) } },//SS CHANGES REQUIRED //WORKING
+	{"url": "chats:members:update", "func": (data: ChatMemberWsRes[] ) => { updateMembers(data) } }, //WORKING
+	{"url": "chats:members:delete", "func": (data: ChatMemberWsRes) => { removeMember(data) } }, //WORKING
 	{"url": "users:update", "func": (data: UserData) => {updateUser(data)} },
 	{"url": "relations:invites:ingoing", "func": (data: { username: string, userId: string }) => {queryClient.invalidateQueries({queryKey: ["invites_pending"]})} },
 	{"url": "relations:invites:delete", "func": () => {queryClient.invalidateQueries({queryKey: ["invites_pending"]}); queryClient.invalidateQueries({queryKey: ["invites_outgoing"]})} },

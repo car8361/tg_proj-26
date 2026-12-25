@@ -9,6 +9,7 @@ import {PrismaService} from "../prisma/prisma.service.js";
 import {Prisma, PrivilageEnum, ChatEnum} from "../generated/prisma/client.js";
 import {SocketGateway} from "../socket/socket.gateway.js";
 import {PrismaClientKnownRequestError} from "@prisma/client/runtime/client";
+import {ChatMemberResZod} from "../shared/types.js";
 
 @Injectable()
 export class ChatsService {
@@ -342,17 +343,12 @@ export class ChatsService {
 	async getMembers(chatId: bigint) {
 		const userRows = await this.conn.chat_user.findMany({
 			where: { chat_id: chatId },
-			select: { privilage: true, chat_id: true, id: true, chat_user_user_reference: { select: { id: true, username: true, picture: true, display_name: true } } }
+			select: { privilage: true, chat_id: true, id: true, user_id: true, chat_user_user_reference: { select: { id: true, username: true, picture: true, display_name: true } } }
 		})
-		return userRows.map(r => ({
-			id: r.id.toString(),
-			user_id: r.chat_user_user_reference.id.toString(),
-			chat_id: r.chat_id.toString(),
-			username: r.chat_user_user_reference.username,
-			privilage: r.privilage,
-			picture: String(process.env.BUCKET_DOMAIN) + r.chat_user_user_reference.picture,
-			display_name: r.chat_user_user_reference.display_name
-		}));
+		return userRows.map(v => {
+			const {chat_user_user_reference: user, ...data} = v;
+			return ChatMemberResZod.parse({...user, ...data, display_name: user.display_name});
+		});
 	}
 
 	async createMembers(userId: bigint, targetIds: bigint[], chatId: bigint) {
@@ -369,20 +365,15 @@ export class ChatsService {
 				select: { user_id: true }
 			})
 			const roomIds = this.usersRowToEmitField(users);
-			this.gateway.emitMessageToRoom(roomIds, "chats:members:add", r.map((v) => ({
-				id: v.id.toString(),
-				user_id: v.user_id.toString(),
-				chat_id: v.chat_id.toString(),
-				privilage: v.privilage,
-				display_name: v.chat_user_user_reference.display_name,
-				username: v.chat_user_user_reference.username,
-				picture: v.chat_user_user_reference.picture,
-			})));
+			this.gateway.emitMessageToRoom(roomIds, "chats:members:add", r.map((v) => {
+				const {chat_user_user_reference: user, ...data} = v;
+				return ChatMemberResZod.parse({...user, ...data, display_name: user.display_name});
+			}));
 			const chat = await this.conn.chat.findFirst({
 				where: {id: chatId},
 				select: {id: true, name: true, picture: true, type: true, created_at: true}
 			})
-			this.gateway.emitMessageToRoom([...targetIds.map((v) => v.toString())], "chats:add", Object.fromEntries(
+			this.gateway.emitMessageToRoom(targetIds.map((v) => v.toString()), "chats:add", Object.fromEntries(
 					Object.entries(chat!).map(([key, value]) => {
 						if (typeof value === "bigint")
 						{
@@ -436,16 +427,10 @@ export class ChatsService {
 				where: { chat_id: u[0].chat_id },
 			})
 			const roomIds = this.usersRowToEmitField(userRows);
-			console.log("EMITTING TO: ", roomIds)
-			this.gateway.emitMessageToRoom(roomIds, "chats:members:update", u.map((v) => ({
-				id: v.id.toString(),
-				user_id: v.user_id.toString(),
-				chat_id: v.chat_id.toString(),
-				privilage: v.privilage,
-				display_name: v.chat_user_user_reference.display_name,
-				username: v.chat_user_user_reference.username,
-				picture: v.chat_user_user_reference.picture,
-			})))
+			this.gateway.emitMessageToRoom(roomIds, "chats:members:update", u.map((v) => {
+				const {chat_user_user_reference: user, ...data} = v;
+				return ChatMemberResZod.parse({...user, ...data, display_name: user.display_name});
+			}))
 			return;
 		} catch (err) {
 			if (err instanceof Prisma.PrismaClientKnownRequestError) {
@@ -467,15 +452,8 @@ export class ChatsService {
 				where: { chat_id: u.chat_id },
 			})
 			const userIds = this.usersRowToEmitField(userRows);
-			this.gateway.emitMessageToRoom(userIds, "chats:members:delete", {
-				id: u.id.toString(),
-				user_id: u.user_id.toString(),
-				chat_id: u.chat_id.toString(),
-				privilage: u.privilage,
-				display_name: u.chat_user_user_reference.display_name,
-				username: u.chat_user_user_reference.username,
-				picture: u.chat_user_user_reference.picture,
-			})
+			const {chat_user_user_reference: user, ...data} = u;
+			this.gateway.emitMessageToRoom(userIds, "chats:members:delete", ChatMemberResZod.parse({...user, ...data, display_name: user.display_name}));
 			const chat = await this.conn.chat.findFirst({
 				where: {id: u.chat_id},
 				select: {id: true, name: true, picture: true, type: true, created_at: true}

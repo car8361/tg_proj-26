@@ -47,6 +47,7 @@
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
     "sanitize-html": "^2.18.0",
+    "shared": "file:../shared",
     "socket.io": "^4.8.4",
     "zod": "^4.6.7"
   },
