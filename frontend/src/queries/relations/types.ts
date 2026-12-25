@@ -1,5 +1,5 @@
 import z from "zod";
-import {PrivilageEnum} from "../utils.ts";
+import {PrivilageEnum, Relation} from "../utils.ts";
 
 export const FriendRequestOutgoingBodyZod = z.object({
 	targetName: z.string()
@@ -7,27 +7,20 @@ export const FriendRequestOutgoingBodyZod = z.object({
 
 export type FriendRequestOutgoingBody = z.infer<typeof FriendRequestOutgoingBodyZod>;
 
-export const FriendBodyZod = z.object({
-	owner_username: z.string(),
-	other_username: z.string(),
+export const FriendBodyZod = z.object({ //SS CHANGES REQUIRED
 	owner_id: z.string(),
 	other_id: z.string(),
-	other_picture: z.string(),
-	other_display_name: z.string(),
+	relation: z.enum(Relation),
+	picture: z.string(),
+	display_name: z.string(),
+	username: z.string(),
 })
 
 export type FriendBody = z.infer<typeof FriendBodyZod>;
 
 export const FriendsDataZod = z.object({
 	success: z.boolean(),
-	friends: z.object({
-		owner_username: z.string(),
-		other_username: z.string(),
-		owner_id: z.string(),
-		other_id: z.string(),
-		other_picture: z.string(),
-		other_display_name: z.string(),
-	}).array()
+	friends: FriendBodyZod.array() //SS CHANGES REQUIRED
 })
 
 export type FriendsData = z.infer<typeof FriendsDataZod>;

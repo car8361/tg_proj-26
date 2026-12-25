@@ -4,7 +4,7 @@ import {
 	useQueryPending,
 } from "../../../queries/relations/queries.ts";
 import React, {useEffect, useState} from "react";
-import { ChatType } from "../../../queries/utils.ts";
+import { ChatEnum } from "../../../queries/utils.ts";
 import Confirm from "../../../components/Confirm.tsx";
 
 import {
@@ -52,7 +52,7 @@ function Friends() {
 	const chat = useMutationChat();
 
 	const gotoDM = (friendId: string) => {
-		chat.mutate({chatType: ChatType.DIRECT, targetId: friendId})
+		chat.mutate({chatType: ChatEnum.DIRECT, targetId: friendId})
 	}
 
 	const [filtersOpen, setFiltersOpen] = useState(false);

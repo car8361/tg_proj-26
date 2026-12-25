@@ -1,5 +1,5 @@
 import {useMutation} from "@tanstack/react-query";
-import {ChatType, KnownErrorAlerts, PrivilageEnum} from "../utils.ts";
+import {ChatEnum, KnownErrorAlerts, PrivilageEnum} from "../utils.ts";
 import {queryClient} from "../../queryClient.ts";
 import {useNavigate} from "react-router";
 import {AlertEnum, getTanstackAlerts} from "../../utils/Alert.ts";
@@ -8,7 +8,7 @@ export const useMutationChat = () => {
 	const navigate = useNavigate();
 	const Alert = getTanstackAlerts();
 	return useMutation({
-		mutationFn: async ({chatType, targetId}: { chatType: ChatType, targetId?: string }) => {
+		mutationFn: async ({chatType, targetId}: { chatType: ChatEnum, targetId?: string }) => {
 			console.log(`SENDING: chatType: ${chatType}, targetId: ${targetId}`);
 			const res = await fetch("/api/chats/", {
 				method: "POST",

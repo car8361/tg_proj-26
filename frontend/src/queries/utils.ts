@@ -21,9 +21,15 @@ export enum PrivilageEnum {
 
 export const PrivilageOrder = ["OWNER", "ADMIN", "USER"];
 
-export enum ChatType {
+export enum ChatEnum {
 	GROUP = "GROUP",
 	DIRECT = "DIRECT"
+}
+
+export enum Relation {
+	FRIEND = "FRIEND",
+	INVITE_INGOING = "INVITE_INGOING",
+	INVITE_OUTGOING = "INVITE_OUTGOING",
 }
 
 export const KnownErrors: Record<number, string> = {

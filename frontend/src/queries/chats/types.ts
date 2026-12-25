@@ -1,10 +1,10 @@
 import z from "zod";
-import {ChatType} from "../utils.js"
+import {ChatEnum} from "../utils.js"
 
 export const ChatBodyZod = z.object({
 	name: z.string(),
 	id: z.string(),
-	type: z.enum(ChatType),
+	type: z.enum(ChatEnum),
 	picture: z.string(),
 })
 

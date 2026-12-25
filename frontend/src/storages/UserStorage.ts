@@ -23,8 +23,25 @@ const getSnapshot = () => {
 	return users;
 }
 
-export const appendUser = (user: UserData) => {
-	users = [user, ...users];
+export const appendUsersUnique = (users: UserData[]) => {
+	for (const user of users) {
+		const i = users.findIndex(v => v.id === user.id);
+		if (i === -1) {
+			users = [user, ...users];
+		} else {
+			users[i] = user;
+		}
+	}
+	notify();
+}
+
+export const appendUserUnique = (user: UserData) => {
+	const i = users.findIndex(v => v.id === user.id);
+	if (i === -1) {
+		users = [user, ...users];
+	} else {
+		users[i] = user;
+	}
 	notify();
 }
 
@@ -43,6 +60,6 @@ export const deleteUser = (user: UserData) => {
 	notify();
 }
 
-export function useUsersStorage() {
+export function useUsersStorage() { //probably won't be used
 	return useSyncExternalStore(subscribe, getSnapshot);
 }

@@ -2,7 +2,7 @@ import {useLocation, useNavigate, useSearchParams} from "react-router";
 import {useQueryChats} from "../../queries/chats/queries.ts";
 import React, {type ReactNode, useEffect, useMemo, useRef, useState} from "react";
 import {Plus, X} from "lucide-react";
-import {ChatType} from "../../queries/utils.ts";
+import {ChatEnum} from "../../queries/utils.ts";
 import Confirm from "../../components/Confirm.tsx";
 import NavigationPanel from "../../components/AppNavigationPanel.tsx";
 import {useQueryAuth} from "../../queries/auth/queries.ts";
@@ -71,7 +71,7 @@ function ChatsMenu() {
 							font-bold text-center text-digital-600 text-4xl
 						`}>Chats</h2>
 					<button className="group">
-						<Plus className="size-10 text-digital-600 group-hover:rotate-10 transition-all duration-150 cursor-pointer" onClick={() => createChat.mutate({chatType: ChatType.GROUP})} />
+						<Plus className="size-10 text-digital-600 group-hover:rotate-10 transition-all duration-150 cursor-pointer" onClick={() => createChat.mutate({chatType: ChatEnum.GROUP})} />
 					</button>
 				</div>
 			</div>
