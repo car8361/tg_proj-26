@@ -1,5 +1,5 @@
 import {useSyncExternalStore} from "react";
-import type {FriendBody} from "../queries/relations/types.ts";
+import type {RelationBody} from "../queries/relations/types.ts";
 import type {UserData} from "../queries/auth/types.ts";
 
 let users: UserData[] = [];

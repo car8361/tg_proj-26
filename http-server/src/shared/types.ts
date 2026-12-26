@@ -1,5 +1,5 @@
 import z from "zod";
-import {PrivilageEnum} from "../generated/prisma/enums.js";
+import {PrivilageEnum, RelationshipType} from "../generated/prisma/enums.js";
 
 const Id = z.union([z.string(), z.bigint()]).transform(String);
 
@@ -16,3 +16,13 @@ export const ChatMemberResZod = z.object({
 })
 
 export type ChatMemberRes = z.infer<typeof ChatMemberResZod>;
+
+export const RelatitonResZod = z.object({
+	user_id: Id,
+	relation: z.enum(RelationshipType),
+	picture: z.string(),
+	display_name: z.string(),
+	username: z.string(),
+})
+
+export type RelationRes = z.infer<typeof RelatitonResZod>;

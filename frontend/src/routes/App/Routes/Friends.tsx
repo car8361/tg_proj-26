@@ -1,5 +1,4 @@
 import {
-	useQueryFriends,
 	useQueryOutgoing,
 	useQueryPending,
 } from "../../../queries/relations/queries.ts";
@@ -37,17 +36,18 @@ import {
 } from "../../../queries/relations/mutations.ts";
 import {useMutationChat} from "../../../queries/chats/mutations.ts";
 import Loading from "../../../components/Loading.tsx";
+import {useRelationStorage} from "../../../storages/RelationStorage.ts";
 
 function Friends() {
 	const navigate = useNavigate();
 	const [sendField, setSendField] = useState("");
 	const [inviteRes, setInviteRes] = useState("");
-	const {data: friendsData, isLoading: friendsLoading} = useQueryFriends();
 	const sendRequest = useMutationFriendRequest(setInviteRes);
 	const invitesDelete = useMutationInvitesDelete();
 	const invitesAccept = useMutationInvitesAccept();
 	const deleteFriend = useMutationDeleteFriend();
-	console.log("FRIENDS: ", friendsData);
+	const relations = useRelationStorage();
+	const friends = relations?.filter(v => v.relation === "FRIEND");
 
 	const chat = useMutationChat();
 
@@ -96,7 +96,7 @@ function Friends() {
 
 	return (
 			<div className="flex flex-col flex-1 min-w-0 w-full min-h-dvh">
-				<Loading isLoading={friendsLoading} className="w-50 aspect-square mx-auto my-auto">
+				<Loading isLoading={false} className="w-50 aspect-square mx-auto my-auto">
 					<div className="flex md:hidden h-10 bg-gray-100">
 						<button className="cursor-pointer bg-white group transition-all duration-150 px-2 rounded-r-full lg:hidden" onClick={() => {navigate("/chats");}}>
 							<ChevronLeft className="size-10 group-hover:-translate-x-1" />
@@ -191,9 +191,9 @@ function Friends() {
 								{confirmActive && (
 									<Confirm data={confirmData} />
 								)}
-								{friendsData && friendsData.friends.map((v, i) => (
+								{friends?.map((v, i) => (
 									<li key={i} className="flex flex-row h-10 items-center odd:bg-digital-200 even:bg-digital-100 w-full lg:font-bold lg:text-2xl">
-										<p className="flex-1 min-w-0 overflow-hidden truncate p-2 text-white">{v.other_username}</p>
+										<p className="flex-1 min-w-0 overflow-hidden truncate p-2 text-white">{v.username}</p>
 										<button className="cursor-pointer hover:translate-x-1 transition-all duration-150 hover:bg-red-500" onClick={() => setConfirmActive(true)}>
 											<X className="text-white lg:size-10" />
 										</button>

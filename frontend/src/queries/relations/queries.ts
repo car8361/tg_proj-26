@@ -1,11 +1,11 @@
 import {useQuery} from "@tanstack/react-query";
 import {statusWithMessage} from "../utils.ts";
-import type {FriendsData, OutgoingFriendRequestsData, PendingFriendRequestsData} from "./types.ts";
+import type {OutgoingFriendRequestsData, PendingFriendRequestsData, RelationsData} from "./types.ts";
 
-export const useQueryFriends = () => useQuery<FriendsData>({
-	queryKey: ["friends"],
+export const useQueryRelations = () => useQuery<RelationsData>({
+	queryKey: ["relations"],
 	queryFn: async () => {
-		const res = await fetch("/api/relations/friends", {
+		const res = await fetch("/api/relations/", {
 			method: "GET",
 			credentials: "include",
 		});

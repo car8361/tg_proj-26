@@ -65,11 +65,11 @@ export class RelationsController {
     return {success: true};
   }
 
-  @Get('friends')
+  @Get('/')
   @HttpCode(200)
-  async getFriends(@SessionUserId() userId: bigint) {
-    const result = await this.relationsService.myFriends(userId);
-    return {success: true, friends: result};
+  async getRelations(@SessionUserId() userId: bigint) {
+    const result = await this.relationsService.myRelations(userId);
+    return {success: true, relations: result};
   }
 
   @Delete('friends')
@@ -90,7 +90,6 @@ export class RelationsController {
     await this.relationsService.block(userId, targetId);
     return {success: true};
   }
-
   @Delete('block')
   @HttpCode(204)
   async unblock(@Body() body: BlockDto, @SessionUserId() userId: bigint) {

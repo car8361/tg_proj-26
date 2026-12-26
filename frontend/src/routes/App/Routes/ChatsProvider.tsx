@@ -48,7 +48,6 @@ import {
 	FloatingOverlay,
 } from "@floating-ui/react";
 import {useQueryAuth} from "../../../queries/auth/queries.ts";
-import {useQueryFriends} from "../../../queries/relations/queries.ts";
 import {
 	useMutationAddMembers, useMutationChat,
 	useMutationChatPicture, useMutationDeleteChat, useMutationDeleteMember,
@@ -64,6 +63,7 @@ import type {MeData} from "../../../queries/me/types.ts";
 import {useQueryMe} from "../../../queries/me/queries.ts";
 import {PrivilageEnum, PrivilageOrder} from "../../../queries/utils.ts";
 import {useMemberStorage} from "../../../storages/MemberStorage.ts";
+import {useRelationStorage} from "../../../storages/RelationStorage.ts";
 
 export function Members({selectedChat, chatId, className} : {selectedChat: ChatBody, chatId: string | null, className?: string}) {
 	const {data: meData} = useQueryMe();
@@ -746,7 +746,8 @@ function normalDate(date: string) {
 function AddMemberDiv({chatId, setOpen, chatMembers} : {chatId: string | null, setOpen: React.Dispatch<React.SetStateAction<boolean>>, chatMembers: ChatMember[] | undefined,}) {
 	const [addToChatIds, setAddToChatIds] = useState<string[]>([]);
 	const addToChat = useMutationAddMembers();
-	const {data: userFriends} = useQueryFriends();
+	const relations = useRelationStorage();
+	const friends = relations?.filter(v => v.relation === "FRIEND");
 
 	return chatId ? (
 		<div className="absolute left-0 bottom-0 bg-black/70 w-[100vw] h-[100vh] z-100">
@@ -754,27 +755,27 @@ function AddMemberDiv({chatId, setOpen, chatMembers} : {chatId: string | null, s
 				<X width="40" height="40" className="absolute top-2 right-2 cursor-pointer transition-all duration-150 hover:rotate-10" onClick={() => {setOpen(false)}}/>
 				<p className="text-2xl border-b w-[80%] text-center mx-auto p-2 lg:text-4xl lg:p-6	">Add members</p>
 				<div className="w-[80%] flex-1 overflow-y-scroll mx-auto text-left pt-5 overflow-x-hidden lg:*:text-3xl">
-					{userFriends && userFriends.friends.map(f => {
-						if (chatMembers && chatMembers.find(m => m.username === f.other_username)) {
-							return (<div className="flex flex-row w-full">{f.other_username}<Check className="ml-auto text-black lg:size-10 hover:rotate-10 transition-all duration-150" /></div>)
+					{friends?.map(f => {
+						if (chatMembers && chatMembers.find(m => m.username === f.username)) {
+							return (<div className="flex flex-row w-full">{f.username}<Check className="ml-auto text-black lg:size-10 hover:rotate-10 transition-all duration-150" /></div>)
 						}
-						if (addToChatIds.find(i => i === f.other_id)) {
+						if (addToChatIds.find(i => i === f.user_id)) {
 							return (
 								<div className="flex flex-row w-full">
-									{f.other_username}
+									{f.username}
 									<X className="ml-auto cursor-pointer text-black hover:text-gray-500 lg:size-10 hover:rotate-10 transition-all duration-150"
 									   onClick={() => {
-										   setAddToChatIds(old => old.splice(old.indexOf(f.other_id), 1))
+										   setAddToChatIds(old => old.splice(old.indexOf(f.user_id), 1))
 									   }}
 									/>
 								</div>
 							)
 						}
 						return <div className="flex flex-row w-full h-auto items">
-							{f.other_username}
+							{f.username}
 							<Plus className="ml-auto cursor-pointer text-black hover:text-gray-500 lg:size-10 hover:rotate-10 transition-all duration-150"
 								  onClick={() => {
-									  setAddToChatIds(old => [...old, f.other_id])
+									  setAddToChatIds(old => [...old, f.user_id])
 								  }}
 							/>
 						</div>

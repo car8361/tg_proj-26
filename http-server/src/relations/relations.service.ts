@@ -3,6 +3,7 @@ import { PrismaService } from "../prisma/prisma.service.js";
 import {Prisma} from "../generated/prisma/client.js";
 import {PrismaClientKnownRequestError} from "@prisma/client/runtime/client";
 import {SocketGateway} from "../socket/socket.gateway.js";
+import {RelatitonResZod} from "../shared/types.js";
 
 
 //POZOR ZAJISTIT NEDUPLICITNÍ POZVÁNKY + KAMARÁDY / BLOKACE
@@ -126,27 +127,20 @@ export class RelationsService {
 		}
 	}
 
-	async myFriends(userId: bigint) {
+	async myRelations(userId: bigint) {
 		const res = await this.conn.relation.findMany({
 			where: {
-				relationship: 'FRIEND',
 				owner_id: userId
 			},
 			select: {
-				relation_owner_user_reference: {select: {username: true, id: true}},
+				relationship: true,
 				relation_other_user_reference: {select: {username: true, id: true, picture: true, display_name: true}},
 			}
 		})
-		const relations = res.map(res => ({
-			owner_username: res.relation_owner_user_reference.username,
-			other_username: res.relation_other_user_reference.username,
-			owner_id: res.relation_owner_user_reference.id.toString(),
-			other_id: res.relation_other_user_reference.id.toString(),
-			other_picture: res.relation_other_user_reference.picture,
-			other_diisplay_name: res.relation_other_user_reference.display_name,
-		}))
-
-		return relations;
+		return res.map(v => {
+			const {relation_other_user_reference: user, ...data} = v;
+			return RelatitonResZod.parse({...user, ...data, user_id: user.id, relation: data.relationship});
+		});
 	}
 
 	async deleteFriend(userId: bigint, otherId: bigint) {

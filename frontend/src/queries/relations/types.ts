@@ -7,23 +7,24 @@ export const FriendRequestOutgoingBodyZod = z.object({
 
 export type FriendRequestOutgoingBody = z.infer<typeof FriendRequestOutgoingBodyZod>;
 
-export const FriendBodyZod = z.object({ //SS CHANGES REQUIRED
-	owner_id: z.string(),
-	other_id: z.string(),
+export const RelationBodyZod = z.object({
+	user_id: z.string(),
 	relation: z.enum(Relation),
 	picture: z.string(),
 	display_name: z.string(),
 	username: z.string(),
 })
 
-export type FriendBody = z.infer<typeof FriendBodyZod>;
+export type RelationBody = z.infer<typeof RelationBodyZod>;
 
-export const FriendsDataZod = z.object({
+export const RelationsDataZod = z.object({
 	success: z.boolean(),
-	friends: FriendBodyZod.array() //SS CHANGES REQUIRED
+	relations: RelationBodyZod.array()
 })
 
-export type FriendsData = z.infer<typeof FriendsDataZod>;
+export type RelationsData = z.infer<typeof RelationsDataZod>;
+
+//DELETE FRIEND REQUEST TYPES, QUERIES - FE, SS
 
 export const PendingFriendRequestsDataZod = z.object({
 	success: z.boolean(),
