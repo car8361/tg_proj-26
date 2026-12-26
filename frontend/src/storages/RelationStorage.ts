@@ -5,10 +5,11 @@ import type {Relation} from "../queries/utils.ts";
 import {appendUsersUnique, appendUserUnique, findAndMergeUser, useUsersStorage} from "./UserStorage.ts";
 import {type UserData, UserDataZod} from "../queries/auth/types.ts";
 import z from "zod";
+import type {RelationRes} from "../../../http-server/src/shared/types.ts";
 
 export interface RelationStorageInterface {
 	user_id: string,
-	relation: Relation
+	relation: "FRIEND" | "BLOCKED" | "INVITE_INGOING" | "INVITE_OUTGOING"
 }
 
 const garbageField: (RelationStorageInterface & UserData)[] = [];
@@ -34,13 +35,13 @@ const getSnapshot = () => {
 	return relations ?? garbageField;
 }
 
-const appendRelation = (related: RelationBody) => {
+export const appendRelation = (related: RelationRes) => {
 	relations = [({user_id: related.user_id, relation: related.relation}), ...relations];
 	appendUserUnique(UserDataZod.parse(related));
 	notify();
 }
 
-const updateRelation = (related: RelationBody) => {
+export const updateRelation = (related: RelationRes) => {
 	const i = relations.findIndex(v => v.user_id === related.user_id);
 	if (i === -1) return;
 	relations[i] = {user_id: related.user_id, relation: related.relation};
@@ -48,7 +49,7 @@ const updateRelation = (related: RelationBody) => {
 	notify();
 }
 
-const deleteRelation = (related: RelationBody) => {
+export const deleteRelation = (related: RelationRes) => {
 	const i = relations.findIndex(v => v.user_id === related.user_id);
 	if (i === -1) return;
 	relations.splice(i, 1);

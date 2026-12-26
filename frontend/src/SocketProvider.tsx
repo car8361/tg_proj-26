@@ -9,7 +9,8 @@ import {appendChat, removeChat, updateChat} from "./storages/ChatsStorage.ts";
 import {updateUser} from "./storages/UserStorage.ts";
 import type {UserData} from "./queries/auth/types.ts";
 
-import {type ChatMemberRes} from "../../http-server/src/shared/types.js";
+import {type ChatMemberRes, type RelationRes} from "../../http-server/src/shared/types.js";
+import {appendRelation, deleteRelation, updateRelation} from "./storages/RelationStorage.ts";
 
 const socket = import.meta.env.VITE_DEV === "true" ?
 	io("localhost:3000",{
@@ -27,17 +28,16 @@ const wsEndpoints = [
 	{"url": "chats:add", "func": (data: ChatBody) => {appendChat(data)} }, //WORKING
 	{"url": "chats:update", "func": (data: ChatBody) => {updateChat(data)} }, //WORKING
 	{"url": "chats:delete", "func": (data: ChatBody) => {removeChat(data)} }, //WORKING
-	{"url": "chats:members:add", "func": (data: ChatMemberRes[] ) => { appendMembers(data) } },//SS CHANGES REQUIRED //WORKING
+	{"url": "chats:members:add", "func": (data: ChatMemberRes[] ) => { appendMembers(data) } }, //WORKING
 	{"url": "chats:members:update", "func": (data: ChatMemberRes[] ) => { updateMembers(data) } }, //WORKING
 	{"url": "chats:members:delete", "func": (data: ChatMemberRes) => { removeMember(data) } }, //WORKING
 	{"url": "users:update", "func": (data: UserData) => {updateUser(data)} },
-	{"url": "relations:invites:ingoing", "func": (data: { username: string, userId: string }) => {queryClient.invalidateQueries({queryKey: ["invites_pending"]})} },
-	{"url": "relations:invites:delete", "func": () => {queryClient.invalidateQueries({queryKey: ["invites_pending"]}); queryClient.invalidateQueries({queryKey: ["invites_outgoing"]})} },
-	{"url": "relations:invites:accepted", "func": () => {queryClient.invalidateQueries({queryKey: ["invites_pending"]}); queryClient.invalidateQueries({queryKey: ["invites_outgoing"]}); queryClient.invalidateQueries({queryKey: ["friends"]})} },
-	{"url": "relations:friends:delete", "func": () => {} },
-	{"url": "relations:blocks:block", "func": () => {} },
-	{"url": "relations:blocks:unblock", "func": () => {} },
-	{"url": "relations:blocks:unblock", "func": () => {} },
+	{"url": "relations:invites:ingoing", "func": (data: RelationRes) => { appendRelation(data) } },
+	{"url": "relations:invites:delete", "func": (data: RelationRes) => { deleteRelation(data) } },
+	{"url": "relations:invites:accepted", "func": (data: RelationRes) => { updateRelation(data) } },
+	{"url": "relations:friends:delete", "func": (data: RelationRes) => {deleteRelation(data) } },
+	{"url": "relations:blocks:block", "func": (data: RelationRes) => {updateRelation(data)} },
+	{"url": "relations:blocks:unblock", "func": (data: RelationRes) => {deleteRelation(data) } },
 ]
 
 function SocketProvider({children}: {children: ReactNode}) {

@@ -26,14 +26,16 @@ const notify = () => {
 }
 
 export const changeMessage = (message: ChatMessage) => {
-	const i = chatMessages[message.id].findIndex(v => v.id === message.id);
-	chatMessages[message.id][i] = message;
+	const i = chatMessages[message.chat_id].findIndex(v => v.id === message.id);
+	chatMessages[message.chat_id	][i] = message;
+	chatMessages[message.chat_id] = [...chatMessages[message.chat_id]];
 	notify();
 }
 
 export const deleteMessage = (message: ChatMessage) => {
-	const i = chatMessages[message.id].findIndex(v => v.id === message.id);
-	chatMessages[message.id] = chatMessages[message.id].splice(i, 1);
+	const i = chatMessages[message.chat_id].findIndex(v => v.id === message.id);
+	chatMessages[message.chat_id].splice(i, 1);
+	chatMessages[message.chat_id] =[...chatMessages[message.chat_id]];
 	notify();
 }
 

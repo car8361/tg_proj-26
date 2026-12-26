@@ -22,22 +22,22 @@ export const ChatDataZod = z.object({
 
 export type ChatData = z.infer<typeof ChatDataZod>;
 
-export const ChatMessage = z.object({
+export const ChatMessageZod = z.object({
 	id: z.string(),
 	chat_id: z.string(),
 	user_id: z.string(),
 	username: z.string(),
 	msg: z.string(),
-	created_at: z.string(),
+	created_at: z.date(),
 	picture: z.string(),
 	display_name: z.string(),
 });
 
-export type ChatMessage = z.infer<typeof ChatMessage>;
+export type ChatMessage = z.infer<typeof ChatMessageZod>;
 
 export const ChatMessagesDataZod = z.object({
 	success: z.boolean(),
-	messages: ChatMessage.array()
+	messages: ChatMessageZod.array()
 })
 
 export type ChatMessagesData = z.infer<typeof ChatMessagesDataZod>;

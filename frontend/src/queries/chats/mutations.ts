@@ -209,10 +209,6 @@ export const useMutationDeleteMessage = () => {
 			}
 			return res;
 		},
-		onSuccess: async (res, {chatId}) => {
-			await queryClient.invalidateQueries({queryKey: ["chat_messages", chatId]});
-			location.reload();
-		}
 	})
 }
 export const useMutationPatchMessage = () => {
@@ -237,10 +233,6 @@ export const useMutationPatchMessage = () => {
 			}
 			return res;
 		},
-		onSuccess: async (res, {chatId}) => {
-			await queryClient.invalidateQueries({queryKey: ["chat_messages", chatId]});
-			location.reload();
-		}
 	})
 }
 export const useMutationChatPicture = () => {

@@ -31,15 +31,10 @@ export class IsMessageOwner implements CanActivate {
 			return false;
 		}
 
-		const cmd = await this.conn.chat_message.findFirst({
+		const cmd = await this.conn.chat_message.findFirstOrThrow({
+			where: {id: messageId},
 			select: {user_id: true},
-			where: {id: messageId}
-		});
-
-		if (!cmd) {
-			return false;
-		}
-
+		})
 		return cmd.user_id === BigInt(userId);
 	}
 }

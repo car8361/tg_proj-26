@@ -9,7 +9,7 @@ import {PrismaService} from "../prisma/prisma.service.js";
 import {Prisma, PrivilageEnum, ChatEnum} from "../generated/prisma/client.js";
 import {SocketGateway} from "../socket/socket.gateway.js";
 import {PrismaClientKnownRequestError} from "@prisma/client/runtime/client";
-import {ChatMemberResZod} from "../shared/types.js";
+import {ChatMemberResZod, ChatMessageResZod} from "../shared/types.js";
 
 @Injectable()
 export class ChatsService {
@@ -99,7 +99,7 @@ export class ChatsService {
 		}
 	}
 
-	async updMessage(userId: bigint, username: string, messageId: bigint, newMessage: string) {
+	async updMessage(messageId: bigint, newMessage: string) {
 		try {
 			const m = await this.conn.chat_message.update({
 				where: {id: messageId},
@@ -107,44 +107,23 @@ export class ChatsService {
 				select: {
 					id: true, user_id: true, chat_id: true, msg: true, created_at: true,
 					chat_message_user_reference: {
-						select: {id: true, username: true, display_name: true, picture: true}
+						select: { username: true, display_name: true, picture: true}
 					},
 				}
-			});
-			const rowChatId = await this.conn.chat_message.findFirst({
-				where: { id: messageId },
-				select:
-					{ chat_message_chat_reference:
-						{ select:
-							{ id: true }
-						}
-					},
 			})
-
-			if (!rowChatId) { throw new NotFoundException("Invalid message"); } //ON DELETE CASCADE => CHAT ID NOT NULL (prisma), only for prisma to work
 
 			const rowsUserIds = await this.conn.chat_user.findMany({
-				where: { chat_id: rowChatId.chat_message_chat_reference.id },
+				where: { chat_id: m.chat_id },
 				select: { user_id: true }
 			})
-			let roomIds = [];
-			for (let i = 0; i < rowsUserIds.length; i++) {
-				roomIds.push(`chat:${rowsUserIds[i]}`);
-			}
-			const r = {
-				id: m.id,
-				user_id: m.user_id,
-				chat_id: m.chat_id,
-				msg: m.msg,
-				created_at: m.created_at,
-				username: m.chat_message_user_reference.username,
-				display_name: m.chat_message_user_reference.display_name,
-				picture: m.chat_message_user_reference.picture,
-			};
-			this.gateway.emitMessageToRoom(roomIds, "chats:messages:update", {
-				message:  Object.fromEntries(Object.entries(r).map(([key, value]) => typeof value === "bigint" ? ([key, value.toString()]) : ([key, value])))
-			});
+			const rids = rowsUserIds.map(v => v.user_id.toString());
+			const {chat_message_user_reference: user, ...data} = m;
+
+			console.log("EMITTING TO: ", ChatMessageResZod.parse({...user, ...data}))
+
+			this.gateway.emitMessageToRoom(rids, "chats:messages:update", ChatMessageResZod.parse({...user, ...data}));
 		} catch (err) {
+			console.log("CAUGHT ERROR: ", err);
 			if (err instanceof Prisma.PrismaClientKnownRequestError) {
 				if (err.code === "P2025") {
 					throw new NotFoundException("Invalid message ID");

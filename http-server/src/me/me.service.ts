@@ -2,6 +2,8 @@ import {Injectable, NotFoundException} from '@nestjs/common';
 import {PrismaService} from "../prisma/prisma.service.js";
 import {PrismaClientKnownRequestError} from "@prisma/client/runtime/client";
 import {SocketGateway} from "../socket/socket.gateway.js";
+import {RelationshipType} from "../generated/prisma/enums.js";
+import {UserResZod} from "../shared/types.js";
 
 @Injectable()
 export class MeService {
@@ -31,10 +33,17 @@ export class MeService {
 	}
 
 	async patchMe(userId: bigint, display_name: string, description: string) {
-		await this.conn.user.update({
+		const u = await this.conn.user.update({
 			where: { id: userId },
 			data: { description: description, display_name: display_name },
 		})
+		const users = await this.conn.relation.findMany({
+			where: {
+				relationship: {notIn: [RelationshipType.BLOCKED]},
+				other_id: userId,
+			}
+		})
+		this.gateway.emitMessageToRoom([...users.map(v => v.owner_id.toString()), userId.toString()], "users:update", UserResZod.parse({...u, user_id: u.id}))
 		return;
 	}
 

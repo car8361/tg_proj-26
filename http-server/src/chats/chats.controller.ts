@@ -61,12 +61,9 @@ export class ChatsController {
   async patchMessage(
       @Body() body: PatchMessagesDto,
       @Param('messageId', ParseBigintPipe) messageId: bigint,
-      @SessionUserId() userId: bigint,
-      @Req() req: Request,
   ) {
     const newMessage = body.message;
-    const username = req.session.username;
-    await this.chatsService.updMessage(userId, username, messageId, newMessage)
+    await this.chatsService.updMessage(messageId, newMessage)
     return {success: true};
   }
 
