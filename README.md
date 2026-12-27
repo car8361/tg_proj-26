@@ -68,6 +68,12 @@
 
 <h2 style="text-align: center;">Terra weeks</h2>
 
+W10
+- Finished (mostly) websocket features (though when making demo I realised I forgot for example group picture examples)
+- Worked on more Storage and reworked some storage logic for the better
+- Started working on chat file uploads (attachments)
+- Alot of debugging
+
 W9
 - Continuing and adding websockets features
 - Continuing the file features (uploading files to chat not done)
