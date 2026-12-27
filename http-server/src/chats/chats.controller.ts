@@ -6,7 +6,7 @@ import {
   PatchMessagesDto,
   UpdateChatDto,
   CreateMemberDto,
-  UpdateMemberDto, CreateChatDto
+  UpdateMemberDto, CreateChatDto, PostFileDto
 } from "./dto/chat.dto.js";
 import {
   ChatTypes,
@@ -31,8 +31,10 @@ export class ChatsController {
 
   @Post("/:chatId/file")
   @UseGuards(IsMember)
-  async postFile() {
-
+  async postFiles(@Body() body: PostFileDto, @Param("chatId") chatId: bigint, @SessionUserId() userId: bigint) {
+    const id = await this.chatsService.initFile(userId, chatId);
+    const url = await this.objectService.getPresignedUpload(`cfl:${id}`, body.length);
+    return {url, id: String(id)};
   }
 
   @Post("/:chatId/messages") //CHANGED - chatId removed from params, old enpoint: "/:chatId/messages"
@@ -166,7 +168,7 @@ export class ChatsController {
   @UseGuards(IsMember)
   @HttpCode(200)
   async patchChatPicture(@Param("chatId", ParseBigintPipe) chatId: bigint, @Body() body: PatchPictureDto) {
-    const url = await this.objectService.getPresigned(`cid:${chatId}`, body.length);
+    const url = await this.objectService.getPresignedUpload(`cid:${chatId}`, body.length);
     return {url: url};
   }
 }

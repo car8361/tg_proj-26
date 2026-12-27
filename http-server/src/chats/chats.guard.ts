@@ -91,12 +91,12 @@ export class IsChatPrivilage implements CanActivate {
 		const request = context.switchToHttp().getRequest();
 		const session = request.session;
 		const chatId = request.params.chatId;
-		const userId = session.user_id;
+		const userId = session.userId;
 		const result = await this.conn.chat_user.findFirst({
-			where: {id: userId, privilage: { in: roles}},
+			where: {user_id: userId, chat_id: chatId, privilage: { in: roles}},
 			select: {user_id: true},
 		})
-		return !!result;
+		return !!result?.user_id;
 	}
 }
 
@@ -160,7 +160,7 @@ export class IsHigherThanNewRole implements CanActivate {
 	async canActivate(context: ExecutionContext) {
 		const req = context.switchToHttp().getRequest();
 		const newRole = req.body.newRole;
-		const uid = req.session.user_id;
+		const uid = req.session.userId;
 		const cid = req.params.chat_id;
 		const nl = ChatPrivilageEnumerized[newRole];
 		if (!newRole || !isBigintParsable(uid) || !isBigintParsable(cid) || !nl) return false;
@@ -213,8 +213,9 @@ export class IsMember implements CanActivate {
 	async canActivate(context: ExecutionContext) {
 		const req = context.switchToHttp().getRequest();
 		const chatId = req.params.chatId;
-		const userId = req.session.user_id;
+		const userId = req.session.userId;
 		if (!isBigintParsable(chatId) || !isBigintParsable(userId)) {
+			console.log("NOT PARSABLE\n\n\n\n\n")
 			return false;
 		}
 		const r = await this.conn.chat_user.findFirst({

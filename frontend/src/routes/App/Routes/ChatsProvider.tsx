@@ -1,42 +1,40 @@
 import {
-	useQueryChat,
-	useQueryChatMembers,
-	useQueryChatMessages, useQueryChats,
-	useQueryChatUserPrivilages
-} from "../../../queries/chats/queries.ts";
-
-import {
+	Activity,
+	Asterisk,
 	Check,
-	File,
-	Plus,
-	UsersRound,
-	X,
 	ChevronDown,
 	ChevronLeft,
-	SendHorizonal,
-	FaceSlightlySmilingPlus,
-	Search,
+	CircleUser,
 	FaceSlightlySmiling,
-	Leaf,
-	Soup,
-	Activity,
-	TrainHighSpeed,
-	LampDesk,
-	Asterisk,
+	FaceSlightlySmilingPlus,
+	File,
 	Flag,
+	LampDesk,
+	Leaf,
 	Motorbike,
 	Pencil,
+	Plus,
+	SendHorizonal,
+	Soup,
+	TrainHighSpeed,
 	Trash,
-	UserRoundMinus, UserStar, UserRoundX, UserRoundPlus, Crown, UserShield, User, CircleUser
+	User,
+	UserRoundMinus,
+	UserRoundPlus,
+	UserRoundX,
+	UserShield,
+	UsersRound,
+	UserStar,
+	X
 } from "lucide-react";
-import {act, useEffect, useMemo, useRef, useState} from "react";
-import {useNavigate, useParams, useSearchParams} from "react-router";
-import React from "react";
+import React, {useEffect, useRef, useState} from "react";
+import {useNavigate} from "react-router";
 import EmojisJSON from "../../../emojis.json";
 import Confirm from "../../../components/Confirm.tsx";
 import {
 	autoUpdate,
 	flip,
+	FloatingOverlay,
 	offset,
 	shift,
 	useClick,
@@ -45,25 +43,31 @@ import {
 	useInteractions,
 	useTransitionStatus,
 	useTransitionStyles,
-	FloatingOverlay,
 } from "@floating-ui/react";
 import {useQueryAuth} from "../../../queries/auth/queries.ts";
 import {
-	useMutationAddMembers, useMutationChat,
-	useMutationChatPicture, useMutationDeleteChat, useMutationDeleteMember,
-	useMutationDeleteMessage, useMutationPatchChat,
-	useMutationPatchMessage, useMutationPatchRoleMember, useMutationSendMessage
+	useMutationAddMembers,
+	useMutationChatPicture,
+	useMutationDeleteMember,
+	useMutationDeleteMessage,
+	useMutationPatchChat,
+	useMutationPatchMessage,
+	useMutationPatchRoleMember,
+	useMutationSendMessage,
+	useMutationUploadFile
 } from "../../../queries/chats/mutations.ts";
-import type {ChatMember, ChatMembersData} from "../../../queries/chats/types.ts";
+import type {ChatBody, ChatMember} from "../../../queries/chats/types.ts";
 import {useMessageStorage} from "../../../storages/MessageStorage.ts";
-import type { ChatBody } from "../../../queries/chats/types.ts";
 import ProfileChanger from "../../../components/ProfileChanger.tsx";
 import {useMutationImageCloudflare} from "../../../queries/cloudflare/mutations.ts";
 import type {MeData} from "../../../queries/me/types.ts";
 import {useQueryMe} from "../../../queries/me/queries.ts";
-import {PrivilageEnum, PrivilageOrder} from "../../../queries/utils.ts";
+import {PrivilageOrder} from "../../../queries/utils.ts";
 import {useMemberStorage} from "../../../storages/MemberStorage.ts";
 import {useRelationStorage} from "../../../storages/RelationStorage.ts";
+import {AlertEnum, getTanstackAlerts} from "../../../utils/Alert.ts";
+import {appendFile, removeFile, useFileStorage} from "../../../storages/FileStorage.ts";
+import Loading from "../../../components/Loading.tsx";
 
 export function Members({selectedChat, chatId, className} : {selectedChat: ChatBody, chatId: string | null, className?: string}) {
 	const {data: meData} = useQueryMe();
@@ -281,7 +285,7 @@ export function Chat({selectedChat, chatId, className} : {selectedChat: ChatBody
 
 	const initScroll = useRef(false);
 
-	const [attachments, setAttachments] = useState<{name: string, file: Blob}[]>([]);
+	const attachments = useFileStorage();
 
 	useEffect(() => {
 		//if (!initScroll.current) { }
@@ -312,14 +316,7 @@ export function Chat({selectedChat, chatId, className} : {selectedChat: ChatBody
 
 	const emojiDivRef = useRef<HTMLDivElement>(null);
 
-	const {data: userData} = useQueryAuth();
 	const {data: meData} = useQueryMe();
-
-	const deleteMessage = useMutationDeleteMessage();
-	const [confirmDeleteMessage, setConfirmDeleteMessage] = useState<boolean>(false);
-	const [editingMessageId, setEditingMessageId] = useState<string>("");
-	const [editingValue, setEditingValue] = useState<string>("");
-	const updateMessage = useMutationPatchMessage();
 
 	return (
 		<div className={`flex flex-1 flex-col font-bold relative ${className} max-h-dvh overflow-y-scroll`}>
@@ -350,18 +347,22 @@ export function Chat({selectedChat, chatId, className} : {selectedChat: ChatBody
 						<div className="flex flex-col w-50 h-50 bg-gray-100 rounded-lg relative p-2">
 							<button className="ml-auto mb-auto absolute top-1 right-1 cursor-pointer"
 									onClick={() => {
-										setAttachments(v => v.filter(x => x.name !== attachment.name));
+										removeFile(attachment.id);
 									}}
 							>
 								<X/>
 							</button>
-							<File className="size-auto" />
+							{attachment.uploaded ? (
+								<File className="size-auto" />
+							) : (
+								<Loading isLoading={true} className={"w-full aspect-square"} />
+							)}
 							<p className="text-nowrap truncate mt-auto">{attachment.name}</p>
 						</div>
 					))}
 				</div>)}
 				<div className="flex flex-row flex-1">
-					<UploadMenu setAttachments={setAttachments} />
+					<UploadMenu chatId={chatId} />
 					<input className="flex flex-1 min-w-0 outline-none"
 						   ref={inputRef}
 						   value={inputValue}
@@ -534,7 +535,7 @@ function ChatHeader({selectedChat} : {selectedChat: ChatBody}) {
 		)
 }
 
-function UploadMenu({setAttachments} : {setAttachments: React.Dispatch<React.SetStateAction<{name: string, file: Blob}[]>>}) {
+function UploadMenu({chatId} : {chatId: string}) {
 	const [open, setOpen] = useState<boolean>(false);
 	const {refs, floatingStyles, context} = useFloating({
 		placement: "top-start",
@@ -563,16 +564,25 @@ function UploadMenu({setAttachments} : {setAttachments: React.Dispatch<React.Set
 		duration: 50,
 	})
 
+	const getFilePresigned = useMutationUploadFile();
+	const cloudflareUpload = useMutationImageCloudflare()
+
+	const Alert = getTanstackAlerts();
+
 	const uploadFile = () => {
 		console.log("uploadImage");
 		const input = document.createElement("input");
 		input.type = "file";
 		input.size = 1;
-		input.onchange = (e) => {
+		input.onchange = async (e) => {
 			if (!input.files) return;
+			if (input.size > 10 * 1024 * 1024) return Alert("Invalid upload", AlertEnum.WARNING, "File size exceeded the size limiti (10MB)");
 			const f = input.files[0];
-
-			setAttachments(v => [...v, {name: f.name, file: f}]);
+			const length = f.size;
+			const {url, id} = await getFilePresigned.mutateAsync({chatId: chatId, length: length});
+			cloudflareUpload.mutate({presigned: url, file: f});
+			if (!id || !url) return Alert("Invalid upload", AlertEnum.ERROR, "A server error has occured, please retry in a bit");
+			appendFile({name: f.name, file: f, uploaded: false, id: id});
 			input.remove();
 		}
 		input.oncancel = () => {

@@ -62,38 +62,63 @@ export default {
 				console.log("Missing type or id");
 				return message.ack();
 			}
-			const file = await env.BUCKET.get(key);
-			if (!file) {
-				console.log("Missing file");
+			if (t === "cid" || t === "uid") {
+				const file = await env.BUCKET.get(key);
+				if (!file) {
+					console.log("Missing file");
+					return message.ack();
+				}
+				const buffer = await file.arrayBuffer();
+				const mb = new Uint8Array(buffer);
+				const ft = filetypemime(mb);
+				if (!ft.map(v => allowedImagesTypes.has(v))) {
+					console.log("Invalid file type (magic bytes)");
+					return message.ack()
+				}
+				const uuid = randomUUID();
+				const destination = prefixDestinationRecord[t] + uuid;
+				const transformed = await (await env.IMAGES.input(new Blob([buffer]).stream()).transform({
+					width: 512,
+					height: 512,
+					fit: "cover"
+				}).output({format: "image/png"})).response().arrayBuffer();
+				await env.BUCKET.put(destination, transformed);
+				await env.BUCKET.delete(key);
+
+				const res = await fetch(`https://${env.DESTINATION_DOMAIN}/api/objects/`, {
+					method: "PATCH",
+					headers: {"Authorization": String(env.CLOUDFLARE_WORKER_SECRET), "Content-Type": "application/json"},
+					body: JSON.stringify({destination: String(destination), metadata: value}),
+				})
+				console.log(res.statusText);
+				const data = await res.json() as {path?: string};
+				if (data?.path) {
+					await env.BUCKET.delete(data.path);
+				}
 				return message.ack();
 			}
-			const buffer = await file.arrayBuffer();
-			const mb = new Uint8Array(buffer);
-			const ft = filetypemime(mb);
-			if (!ft.map(v => allowedImagesTypes.has(v))) {
-				console.log("Invalid file type (magic bytes)");
-				return message.ack()
-			}
-			const uuid = randomUUID();
-			const destination = prefixDestinationRecord[t] + uuid;
-			console.log(file.key, file.size, file.httpMetadata?.contentType)
-			const transformed = await (await env.IMAGES.input(new Blob([buffer]).stream()).transform({
-				width: 512,
-				height: 512,
-				fit: "cover"
-			}).output({format: "image/png"})).response().arrayBuffer();
-			await env.BUCKET.put(destination, transformed);
-			await env.BUCKET.delete(key);
-			console.log("DESTINATION: ", destination);
-			const res = await fetch(`https://${env.DESTINATION_DOMAIN}/api/objects/`, {
-				method: "PATCH",
-				headers: {"Authorization": String(env.CLOUDFLARE_WORKER_SECRET), "Content-Type": "application/json"},
-				body: JSON.stringify({destination: String(destination), metadata: value}),
-			})
-			console.log(res.statusText);
-			const data = await res.json() as {path?: string};
-			if (data?.path) {
-				await env.BUCKET.delete(data.path);
+			if (t === "cfl") {
+				const file = await env.BUCKET.get(key);
+				const fbuffer = await file?.arrayBuffer();
+				if (!fbuffer) {
+					fetch(`https://${env.DESTINATION_DOMAIN}/api/objects/file`, {
+						method: "PATCH",
+						headers: {"Authorization": String(env.CLOUDFLARE_WORKER_SECRET), "Content-Type": "application/json"},
+						body: JSON.stringify({destination: "", metadata: value, success: false}),
+					})
+					return message.ack();
+				}
+				const uid = randomUUID();
+				const newKey = `${id}/${uid}`;
+				await env.BUCKET.put(newKey, new Blob([fbuffer]).stream());
+				await env.BUCKET.delete(key);
+				fetch(`https://${env.DESTINATION_DOMAIN}/api/objects/file`, {
+					method: "PATCH",
+					headers: {"Authorization": String(env.CLOUDFLARE_WORKER_SECRET), "Content-Type": "application/json"},
+					body: JSON.stringify({destination: newKey, metadata: value, success: true}),
+				})
+
+				return message.ack();
 			}
 		}
 	}

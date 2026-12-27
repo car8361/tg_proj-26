@@ -261,6 +261,28 @@ export const useMutationChatPicture = () => {
 	})
 }
 
+export const useMutationUploadFile = () => {
+	const Alert = getTanstackAlerts();
+	return useMutation({
+		mutationFn: async ({length, chatId}: { length: number, chatId: string }) => {
+			const res = await fetch(`/api/chats/${chatId}/file`, {
+				method: "POST",
+				credentials: "include",
+				headers: {"Content-Type": "application/json"},
+				body: JSON.stringify({length})
+			})
+			if (!res.ok) {
+				const v = KnownErrorAlerts[res.status];
+				if (v) {
+					Alert(v.header, v.type, v.description);
+				}
+			}
+			const data = await res.json();
+			return {url: data.url, id: data.id};
+		}
+	})
+}
+
 export const useMutatitionUpdateChatMember = () => {
 	const Alert = getTanstackAlerts();
 	return useMutation({

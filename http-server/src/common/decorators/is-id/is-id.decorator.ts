@@ -1,7 +1,6 @@
 import {applyDecorators} from "@nestjs/common";
 import { ValidateBy} from "class-validator";
 import {Transform} from "class-transformer";
-import {tap} from "rxjs"
 
 const IsValidId = (value: unknown) => typeof value === "bigint" && value > 0n && value <= 9223372036854775807n;
 
@@ -33,6 +32,23 @@ export const IsIdArray = () =>
 			}
 		})
 	)
+
+const ArrayToNumber = (value: unknown) => Array.isArray(value) && value.map(v => (typeof v === "string" || typeof v === "number") ? Number(v) : v)
+
+export const IsNumberArray = () =>
+	applyDecorators(
+		Transform(({value}) => ArrayToNumber(value)),
+		ValidateBy({
+			name: "IsNumberArray",
+			validator: {
+				validate: (value: unknown) => {
+					return !Number.isNaN(value);
+				},
+				defaultMessage: () => "$properties must be a valid number"
+			}
+		})
+	)
+
 
 export default IsId;
 

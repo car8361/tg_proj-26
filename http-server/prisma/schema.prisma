@@ -66,6 +66,7 @@ model Chat {
   chat_chat_message_reference Chat_message[]
 
   @@map("chats")
+  chatFiles Chat_file[]
 }
 
 enum PrivilageEnum {
@@ -105,10 +106,13 @@ model Chat_message {
 }
 model Chat_file {
   id BigInt @id @default(autoincrement())
-  chat_message_id BigInt
-  path String
+  chat_id BigInt
+  user_id BigInt
+  chat_message_id BigInt?
+  path String?
 
-  chat_file_chat_messafe_reference Chat_message @relation(fields: [chat_message_id], references: [id], onDelete: Cascade)
+  chat_file_chat_message_reference Chat_message? @relation(fields: [chat_message_id], references: [id], onDelete: Cascade)
+  chat_file_chat_id_reference Chat @relation(fields: [chat_id], references: [id], onDelete: Cascade)
 }
 
 enum RelationshipType {

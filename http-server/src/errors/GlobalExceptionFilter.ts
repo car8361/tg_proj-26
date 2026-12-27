@@ -10,6 +10,8 @@ export class GlobalExceptionFilter extends BaseExceptionFilter implements Except
 		const ctx = host.switchToHttp();
 		const req: Request = ctx.getRequest();
 		const res: Response = ctx.getResponse();
+		console.log("PATH: ", req.path);
+		console.log("METHOD: ", req.method);
 		if (exception instanceof ForceLogoutException) {
 			await new Promise<void>((resolve, reject) => req.session.destroy((err: any) => (err ? reject(err) : resolve())));
 			res.clearCookie(process.env.SESSION_NAME!);

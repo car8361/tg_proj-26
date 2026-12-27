@@ -1,4 +1,4 @@
-import {IsString} from "class-validator";
+import {IsBoolean, IsNumber, IsString} from "class-validator";
 
 export const allowedExtensions = ["png", "jpg", "jpeg"];
 
@@ -15,4 +15,13 @@ export class ConfirmUploadDto {
 	destination: string;
 	@IsString()
 	metadata: string;
+}
+
+export class PatchFileDto {
+	@IsString()
+	destination: string;
+	@IsString()
+	metadata: string;
+	@IsBoolean()
+	success: boolean;
 }

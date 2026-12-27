@@ -25,7 +25,7 @@ export class MeController {
 
   @Patch("/picture")
   async uploadMe(@SessionUserId() userId: bigint, @Body() body: PatchPictureDto) {
-    const url = await this.objectService.getPresigned(`uid:${userId}`, body.length);
+    const url = await this.objectService.getPresignedUpload(`uid:${userId}`, body.length);
     return JSON.stringify({url});
   }
 

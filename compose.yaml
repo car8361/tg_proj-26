@@ -34,12 +34,12 @@ services:
         max-size: "10m"
         max-file: "3"
   frontend:
-    build: ./frontend
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
     restart: unless-stopped
     ports:
-      - "501:443"
-    depends_on:
-      - backend
+      - "504:443"
     networks:
       - default
       - proxy-public

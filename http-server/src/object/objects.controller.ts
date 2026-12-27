@@ -1,5 +1,5 @@
 import {Body, Controller, Patch, UseGuards} from '@nestjs/common';
-import {ConfirmUploadDto} from "./dto/object.dto.js";
+import {ConfirmUploadDto, PatchFileDto} from "./dto/object.dto.js";
 import {HasCloudflareHeader} from "./objects.guard.js";
 import {ObjectsService} from "./objects.service.js";
 
@@ -10,5 +10,11 @@ export class ObjectsController {
 	@Patch("/")
 	async confirmUpload(@Body() body: ConfirmUploadDto) {
 		return {path: await this.objectService.saveUpload(body.destination, body.metadata)};
+	}
+
+	@Patch("/file")
+	async patchFile(@Body() body: PatchFileDto) {
+		await this.objectService.patchFile(body.destination, body.metadata, body.success);
+		return;
 	}
 }

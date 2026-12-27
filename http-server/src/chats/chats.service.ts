@@ -512,6 +512,13 @@ export class ChatsService {
 		return result!.privilage;
 	}
 
+	async initFile(userId: bigint, chatId: bigint) {
+		const f = await this.conn.chat_file.create({
+			data: {chat_id: chatId, user_id: userId },
+		})
+		return f.id;
+	}
+
 	/*private async systemMessage(chatId: bigint, message: string) {
 		const users = await this.conn.chat_user.findMany({
 			where: { chat_id: chatId },

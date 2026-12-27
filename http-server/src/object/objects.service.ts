@@ -1,5 +1,5 @@
 import {BadRequestException, ConflictException, Injectable} from '@nestjs/common';
-import {PutObjectCommand, S3Client} from "@aws-sdk/client-s3";
+import {GetObjectCommand, PutObjectCommand, S3Client} from "@aws-sdk/client-s3";
 import { getSignedUrl} from "@aws-sdk/s3-request-presigner";
 import {PrismaService} from "../prisma/prisma.service.js";
 import {SocketGateway} from "../socket/socket.gateway.js";
@@ -11,7 +11,7 @@ export class ObjectsService {
 		if (!process.env.S3_API) {
 			throw new Error("Missing S3 API in .env");
 		}
-		const api = process.env.S3_API + "/pfp/";
+		const api = process.env.S3_API; //+ "pfp"
 		const token = process.env.S3_API_TOKEN;
 		const accessKeyId = process.env.S3_ACCESS_KEY_ID;
 		const accessKey = process.env.S3_SECRET_ACCESS_KEY;
@@ -29,14 +29,22 @@ export class ObjectsService {
 			responseChecksumValidation: "WHEN_REQUIRED"
 		})
 	}
-	async getPresigned(prefix: string, length: number) {
+	async getPresignedUpload(prefix: string, length: number) {
 		if (length > Number(process.env.CLOUDFLARE_UPLOAD_MAX_MB) * 1024 * 1024) throw new ConflictException("Upload too large");
 		const url = await getSignedUrl(this.S3Client, new PutObjectCommand({
-			Bucket: `social-media`,
+			Bucket: `terra-prod2`,
 			Key: `uploads/${prefix}`,
 			ContentType: "image/png",
 			ContentLength: length
-		}))
+		}), {expiresIn: 120})
+		return url;
+	}
+
+	async getPresignedPerms(key: string) {
+		const url = await getSignedUrl(this.S3Client, new GetObjectCommand({
+			Bucket: `terra-prod2`,
+			Key: key,
+		}), {expiresIn: 300})
 		return url;
 	}
 
@@ -86,6 +94,26 @@ export class ObjectsService {
 				break;
 			}
 		}
+		return;
+	}
+
+	async patchFile(destination: string, metadata: string, success: boolean) {
+		const s = metadata.split(":");
+		const id = s.pop();
+		const type = s.pop();
+		if (!id || !type) throw new BadRequestException("Invalid upload key");
+		if (!success) {
+			const f = await this.conn.chat_file.delete({
+				where: {id: BigInt(id)},
+			})
+			this.gateway.emitMessageToRoom([f.user_id.toString()], "chats:messages:file:fail", f.id.toString());
+			return;
+		}
+		const f = await this.conn.chat_file.update({
+			where: {id: BigInt(id)},
+			data: {path: destination}
+		})
+		this.gateway.emitMessageToRoom([f.user_id.toString()], "chats:messages:file:upload", f.id.toString());
 		return;
 	}
 }
