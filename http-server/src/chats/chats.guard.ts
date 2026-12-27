@@ -6,6 +6,7 @@ import { Request } from "express";
 import {PrismaClientKnownRequestError} from "@prisma/client/runtime/client";
 import {string} from "zod";
 import {ChatPrivilageEnumerized} from "../prisma/types.js";
+import {areBigintParsable, isBigintParsable} from "../utils.js";
 
 /**
  * Pustí request dál pokud je vlastník zprávy
@@ -114,8 +115,7 @@ export class IsHigherPriority implements CanActivate {
 		const memberId = req.params.memberId;
 		const chatId = req.params.chatId;
 		const userId = req.session.userId;
-		if (typeof memberId !== "string" || !(/^\d+$/.test(memberId)) || typeof chatId !== "string" || !(/^\d+$/.test(chatId))) {
-			console.log("NOT BIGINT");
+		if (!isBigintParsable(memberId) || !isBigintParsable(chatId)) {
 			return false;
 		}
 		console.log(`BIGINT memberId: ${memberId}, user_id: ${userId}, member_id: ${memberId}`);
@@ -133,15 +133,11 @@ export class IsHigherPriority implements CanActivate {
 		const sr = users.find(user => user.user_id === BigInt(userId));
 		const tr = users.find(user => user.id === BigInt(memberId));
 		if (!sr || !tr) {
-			console.log(`SR: ${sr}, TR: ${tr}, typeof SR: ${typeof sr}, typeof TR: ${typeof tr}`);
-			console.log("NOT SR, TR");
 			return false;
 		}
 		if (ChatPrivilageEnumerized[sr.privilage] > ChatPrivilageEnumerized[tr.privilage]) {
-			console.log("NOT BIGGER");
 			return false;
 		}
-		console.log("\n\nSUCCESS\n\n")
 		return true;
 	}
 }
@@ -167,9 +163,9 @@ export class IsHigherThanNewRole implements CanActivate {
 		const uid = req.session.user_id;
 		const cid = req.params.chat_id;
 		const nl = ChatPrivilageEnumerized[newRole];
-		if (!newRole || !uid || !cid || !nl) return false;
+		if (!newRole || !isBigintParsable(uid) || !isBigintParsable(cid) || !nl) return false;
 		const q = await this.conn.chat_user.findFirst({
-			where: {chat_id: cid, user_id: uid},
+			where: {chat_id: BigInt(cid), user_id: BigInt(uid)},
 			select: {privilage: true}
 		})
 		if (!q) return false;
@@ -190,11 +186,11 @@ export class IsChatType implements CanActivate {
 		const req = context.switchToHttp().getRequest();
 		const allowed = this.reflector.get(ChatTypes, context.getHandler());
 		const chatId = req.params.chatId;
-		if (!chatId) {
-			throw new BadRequestException("Missing chat id");
+		if (!isBigintParsable(chatId)) {
+			throw new BadRequestException("Invalid chat id");
 		}
 		const chat = await this.conn.chat.findFirstOrThrow({
-			where: {id: chatId},
+			where: {id: BigInt(chatId)},
 			select: {type: true},
 		}).catch(e => {
 			if (e instanceof PrismaClientKnownRequestError) {
@@ -212,13 +208,33 @@ export class IsChatType implements CanActivate {
 }
 
 @Injectable()
+export class IsMember implements CanActivate {
+	constructor(private readonly conn: PrismaService) {}
+	async canActivate(context: ExecutionContext) {
+		const req = context.switchToHttp().getRequest();
+		const chatId = req.params.chatId;
+		const userId = req.session.user_id;
+		if (!isBigintParsable(chatId) || !isBigintParsable(userId)) {
+			return false;
+		}
+		const r = await this.conn.chat_user.findFirst({
+			where: {user_id: BigInt(userId), chat_id: BigInt(chatId)},
+			select: {id: true}
+		})
+		if (!r || !r.id) return false;
+		return true;
+	}
+}
+
+@Injectable()
 export class IsFriends implements CanActivate {
 	constructor(private readonly conn: PrismaService) {}
 	async canActivate(context: ExecutionContext) {
 		const req = context.switchToHttp().getRequest();
 		const targetIds = req.body.targetIds;
+		if (!areBigintParsable(targetIds)) return false;
 		const q = await this.conn.relation.findMany({
-			where: {relation_other_user_reference: {id: { in: targetIds}}, relationship: "FRIEND"},
+			where: {relation_other_user_reference: {id: { in: targetIds.map(v => BigInt(v))}}, relationship: "FRIEND"},
 			select: {id: true}
 		})
 		if (q.length !== targetIds.length) {

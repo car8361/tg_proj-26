@@ -571,6 +571,7 @@ function UploadMenu({setAttachments} : {setAttachments: React.Dispatch<React.Set
 		input.onchange = (e) => {
 			if (!input.files) return;
 			const f = input.files[0];
+
 			setAttachments(v => [...v, {name: f.name, file: f}]);
 			input.remove();
 		}
@@ -619,7 +620,7 @@ type Message = {
 	user_id: string
 	username: string
 	msg: string
-	created_at: string
+	created_at: Date
 	picture: string
 	display_name: string
 }
@@ -667,7 +668,7 @@ function ChatMessage({message, user} : {message: Message, user: MeData | undefin
 				<div className="flex flex-col gap-2 lg:text-2xl">
 					<div className="flex flex-row flex-wrap">
 						<p className="mb-auto truncate">{message.display_name}</p>
-						<p className="mb-auto truncate font-normal lg:text-xl ml-1">{normalDate(message.created_at)}</p>
+						<p className="mb-auto truncate font-normal lg:text-xl ml-1">{normalDate(message.created_at.toString())}</p>
 					</div>
 					<p className="break-all">{message.msg}</p>
 					{isEditing && (

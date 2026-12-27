@@ -11,7 +11,7 @@ import {
 import {
   ChatTypes,
   IsChatPrivilage, IsChatType, IsFriends,
-  IsHigherPriority, IsHigherThanNewRole,
+  IsHigherPriority, IsHigherThanNewRole, IsMember,
   IsMessageOwner,
   Roles
 } from "./chats.guard.js";
@@ -30,11 +30,13 @@ export class ChatsController {
   constructor(private readonly chatsService: ChatsService, private readonly objectService: ObjectsService) {}
 
   @Post("/:chatId/file")
+  @UseGuards(IsMember)
   async postFile() {
 
   }
 
   @Post("/:chatId/messages") //CHANGED - chatId removed from params, old enpoint: "/:chatId/messages"
+  @UseGuards(IsMember)
   @HttpCode(201)
   async postMessage(
       @Body() body: MessageDto,
@@ -68,11 +70,10 @@ export class ChatsController {
   }
 
   @Get("/:chatId/messages")
+  @UseGuards(IsMember)
   @HttpCode(200)
   async getMessages(@Param('chatId', ParseBigintPipe) chatId: bigint) {
-    console.log('chatId', chatId);
     const messages = await this.chatsService.getMessages(chatId);
-    console.log("SENDING MESSAGES: ", messages);
     return {success: true, messages};
   }
 
@@ -127,6 +128,7 @@ export class ChatsController {
   }
 
   @Get("/:chatId")
+  @UseGuards(IsMember)
   @HttpCode(200)
   async getChat(@SessionUserId() userId: bigint, @Param('chatId', ParseBigintPipe) chatId: bigint) {
     const result = await this.chatsService.getChat(userId, chatId);
@@ -160,14 +162,8 @@ export class ChatsController {
     return {success: true};
   }
 
-  @Get("/:chatId/privilages")
-  @HttpCode(200)
-  async getUserPrivilages(@SessionUserId() userId: bigint, @Param('chatId', ParseBigintPipe) chatId: bigint) {
-    const privilage = await this.chatsService.getChatUserPrivilages(userId, chatId);
-    return {success: true, privilage};
-  }
-
   @Patch("/:chatId/picture")
+  @UseGuards(IsMember)
   @HttpCode(200)
   async patchChatPicture(@Param("chatId", ParseBigintPipe) chatId: bigint, @Body() body: PatchPictureDto) {
     const url = await this.objectService.getPresigned(`cid:${chatId}`, body.length);
