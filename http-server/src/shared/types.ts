@@ -26,7 +26,8 @@ export const UserResZod = z.object({
 
 export type UserRes = z.infer<typeof UserResZod>;
 
-export const RelatitonResZod = z.object({
+export const RelationUserResZod = z.object({
+	id: Id,
 	user_id: Id,
 	relation: z.enum(RelationshipType),
 	picture: z.string(),
@@ -34,7 +35,15 @@ export const RelatitonResZod = z.object({
 	username: z.string(),
 })
 
-export type RelationRes = z.infer<typeof RelatitonResZod>;
+export type RelationUserRes = z.infer<typeof RelationUserResZod>;
+
+export const RelationResZod = z.object({
+	id: Id,
+	user_id: Id,
+	relation: z.enum(["FRIEND", "BLOCKED", "INVITE_INGOING", "INVITE_OUTGOING"])
+})
+
+export type RelationRes = z.infer<typeof RelationResZod>;
 
 export const ChatMessageResZod = z.object({
 	id: Id,

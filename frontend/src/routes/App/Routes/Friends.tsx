@@ -1,7 +1,3 @@
-import {
-	useQueryOutgoing,
-	useQueryPending,
-} from "../../../queries/relations/queries.ts";
 import React, {useEffect, useState} from "react";
 import { ChatEnum } from "../../../queries/utils.ts";
 import Confirm from "../../../components/Confirm.tsx";
@@ -78,21 +74,12 @@ function Friends() {
 	const [invitesSelected, setInvitesSelected] = useState(0);
 
 	const invitesOptions = [
-		{name: "Incoming", query: useQueryPending},
-		{name: "Outgoing", query: useQueryOutgoing},
+		{name: "Incoming", data: relations?.filter(v => v.relation === "INVITE_INGOING")},
+		{name: "Outgoing", data: relations?.filter(v => v.relation === "INVITE_OUTGOING")},
 	]
 
-	const selectedInviteOption = invitesOptions[invitesSelected].query();
 	const acceptRequest = useMutationInvitesAccept();
 	const rejectRequest = useMutationInvitesDelete();
-
-	const [confirmActive, setConfirmActive] = useState(false);
-	const [confirmData, setConfirmData] = useState({
-		title: "Do you want to proceed? You cannot undo this action.",
-		onAccept: () => {},
-		onReject: () => {},
-		setActive: setConfirmActive
-	});
 
 	return (
 			<div className="flex flex-col flex-1 min-w-0 w-full min-h-dvh">
@@ -188,13 +175,10 @@ function Friends() {
 								)}
 							</div>
 							<ul className="flex flex-col min-w-0 w-full p-2 overflow-y-scroll max-h-[40cqh] min-h-[20cqh]">
-								{confirmActive && (
-									<Confirm data={confirmData} />
-								)}
 								{friends?.map((v, i) => (
 									<li key={i} className="flex flex-row h-10 items-center odd:bg-digital-200 even:bg-digital-100 w-full lg:font-bold lg:text-2xl">
 										<p className="flex-1 min-w-0 overflow-hidden truncate p-2 text-white">{v.username}</p>
-										<button className="cursor-pointer hover:translate-x-1 transition-all duration-150 hover:bg-red-500" onClick={() => setConfirmActive(true)}>
+										<button className="cursor-pointer hover:translate-x-1 transition-all duration-150 hover:bg-red-500" onClick={() => deleteFriend.mutate(v.user_id)}>
 											<X className="text-white lg:size-10" />
 										</button>
 									</li>
@@ -211,17 +195,17 @@ function Friends() {
 								))}
 							</div>
 							<div className={`w-[80%] max-w-[800px] min-h-[20vh] bg-digital-300 mx-auto flex flex-col border border-digital-500 border-t-transparent max-h-[40dvh] overflow-y-scroll rounded-b-lg`}>
-								<LoadingList isLoading={selectedInviteOption.isLoading} amount={8}>
-									{selectedInviteOption.data && selectedInviteOption.data.invites.length > 0 ? (
-										selectedInviteOption.data.invites.map((v, i) => (
-											<li className="flex flex-row h-10 items-center odd:bg-digital-200 even:bg-digital-100 w-full">
+								<LoadingList isLoading={false} amount={8}>
+									{invitesOptions[invitesSelected].data && invitesOptions[invitesSelected].data?.length > 0 ? (
+										invitesOptions[invitesSelected].data.map((v, i) => (
+											<li className="flex flex-row gap-1 h-10 items-center odd:bg-digital-200 even:bg-digital-100 w-full">
 												<p className="flex-1 min-w-0 overflow-hidden truncate p-2 text-white">{v.username}</p>
-												<button onClick={() => {
-													acceptRequest.mutate(v.invite_id);
+												<button className="bg-gray-700/50 p-1 rounded-lg cursor-pointer hover:bg-gray-700/70 transition-all" onClick={() => {
+													acceptRequest.mutate(v.id);
 												}}><Check className="text-white" /></button>
-												<button onClick={() => {
-													rejectRequest.mutate(v.invite_id);
-												}}><X className="text-white" /></button>
+												<button className="bg-gray-700/50 p-1 rounded-lg cursor-pointer hover:bg-gray-700/70 transition-all mr-1" onClick={() => {
+													rejectRequest.mutate(v.id);
+												}}><X className="text-white" 	/></button>
 											</li>
 										))
 									) : (

@@ -5,9 +5,10 @@ import type {Relation} from "../queries/utils.ts";
 import {appendUsersUnique, appendUserUnique, findAndMergeUser, useUsersStorage} from "./UserStorage.ts";
 import {type UserData, UserDataZod} from "../queries/auth/types.ts";
 import z from "zod";
-import type {RelationRes} from "../../../http-server/src/shared/types.ts";
+import type {RelationRes, RelationUserRes} from "../../../http-server/src/shared/types.ts";
 
 export interface RelationStorageInterface {
+	id: string;
 	user_id: string,
 	relation: "FRIEND" | "BLOCKED" | "INVITE_INGOING" | "INVITE_OUTGOING"
 }
@@ -35,8 +36,8 @@ const getSnapshot = () => {
 	return relations ?? garbageField;
 }
 
-export const appendRelation = (related: RelationRes) => {
-	relations = [({user_id: related.user_id, relation: related.relation}), ...relations];
+export const appendRelation = (related: RelationUserRes) => {
+	relations = [related, ...relations];
 	appendUserUnique(UserDataZod.parse(related));
 	notify();
 }
@@ -44,15 +45,16 @@ export const appendRelation = (related: RelationRes) => {
 export const updateRelation = (related: RelationRes) => {
 	const i = relations.findIndex(v => v.user_id === related.user_id);
 	if (i === -1) return;
-	relations[i] = {user_id: related.user_id, relation: related.relation};
+	relations[i] = related;
 	relations = [...relations];
 	notify();
 }
 
-export const deleteRelation = (related: RelationRes) => {
+export const deleteRelation = (related: { user_id: string }) => {
 	const i = relations.findIndex(v => v.user_id === related.user_id);
 	if (i === -1) return;
 	relations.splice(i, 1);
+	relations = [...relations];
 	notify();
 }
 
@@ -60,8 +62,7 @@ export function useRelationStorage() {
 	const {data: friendsData, isLoading: friendsLoading} = useQueryRelations();
 	useEffect(() => {
 		if (!friendsData) {relations = garbageField; return; }
-		const toAppend = friendsData.relations.map(v => ({user_id: v.user_id, relation: v.relation}));
-		relations = [...toAppend, ...relations];
+		relations = [...friendsData.relations, ...relations];
 		appendUsersUnique(z.array(UserDataZod).parse(friendsData.relations)); //needs server side changes probably
 		notify();
 	}, [friendsData, friendsLoading]);

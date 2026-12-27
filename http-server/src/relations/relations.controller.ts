@@ -24,29 +24,11 @@ import {ParseBigintPipe} from "../common/decorators/parse-bigint-pipe/parse-bigi
 export class RelationsController {
   constructor(private readonly relationsService: RelationsService) {}
 
-  @Get('invites/pending')
-  @HttpCode(200)
-  async getPendingInvites(@SessionUserId() userId: bigint) {
-    const result = await this.relationsService.getIngoingInvites(userId);
-    return {success: true, invites: result};
-  }
-
-  @Get('invites/outgoing')
-  @HttpCode(200)
-  async getSentInvites(@SessionUserId() userId: bigint) {
-    const result = await this.relationsService.getOutgoingInvites(userId);
-    return {success: true, invites: result};
-  }
-
   @Post('invites/')
   @HttpCode(201)
   async postInvite(@Body() body: InviteDto, @SessionUserId() userId: bigint, @Req() req: Request) {
     const {targetName} = body;
-    if (req.session.username === targetName) {
-      console.log("Case 1")
-      console.log(`USERNAME: ${req.session.username}, TARGET NAME: ${targetName}`);
-      throw new ConflictException("Cannot send invite to yourself");
-    }
+    if (req.session.username === targetName) throw new ConflictException("Cannot send invite to yourself");
     await this.relationsService.createInvite(userId, targetName);
     return {success: true};
   }
@@ -84,9 +66,7 @@ export class RelationsController {
   @HttpCode(201)
   async block(@Body() body: BlockDto, @SessionUserId() userId: bigint) {
     const {targetId} = body;
-    if (userId === targetId) {
-      throw new ConflictException('Cannot block yourself');
-    }
+    if (userId === targetId) throw new ConflictException('Cannot block yourself');
     await this.relationsService.block(userId, targetId);
     return {success: true};
   }

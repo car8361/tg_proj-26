@@ -9,7 +9,10 @@ import {appendChat, removeChat, updateChat} from "./storages/ChatsStorage.ts";
 import {updateUser} from "./storages/UserStorage.ts";
 import type {UserData} from "./queries/auth/types.ts";
 
-import {type ChatMemberRes, type RelationRes} from "../../http-server/src/shared/types.js";
+import {
+	type ChatMemberRes, type RelationRes,
+	type RelationUserRes,
+} from "../../http-server/src/shared/types.js";
 import {appendRelation, deleteRelation, updateRelation} from "./storages/RelationStorage.ts";
 
 const socket = import.meta.env.VITE_DEV === "true" ?
@@ -31,13 +34,10 @@ const wsEndpoints = [
 	{"url": "chats:members:add", "func": (data: ChatMemberRes[] ) => { appendMembers(data) } }, //WORKING
 	{"url": "chats:members:update", "func": (data: ChatMemberRes[] ) => { updateMembers(data) } }, //WORKING
 	{"url": "chats:members:delete", "func": (data: ChatMemberRes) => { removeMember(data) } }, //WORKING
-	{"url": "users:update", "func": (data: UserData) => {updateUser(data)} },
-	{"url": "relations:invites:ingoing", "func": (data: RelationRes) => { appendRelation(data) } },
-	{"url": "relations:invites:delete", "func": (data: RelationRes) => { deleteRelation(data) } },
-	{"url": "relations:invites:accepted", "func": (data: RelationRes) => { updateRelation(data) } },
-	{"url": "relations:friends:delete", "func": (data: RelationRes) => {deleteRelation(data) } },
-	{"url": "relations:blocks:block", "func": (data: RelationRes) => {updateRelation(data)} },
-	{"url": "relations:blocks:unblock", "func": (data: RelationRes) => {deleteRelation(data) } },
+	{"url": "users:update", "func": (data: UserData) => {updateUser(data)} }, //WORKING
+	{"url": "relations:add", "func": (data: RelationUserRes) => { appendRelation(data) } }, //WORKING
+	{"url": "relations:delete", "func": (data: { user_id: string }) => { deleteRelation(data) } }, //WORKING
+	{"url": "relations:update", "func": (data: RelationRes) => { updateRelation(data) } }, //WORKING
 ]
 
 function SocketProvider({children}: {children: ReactNode}) {
