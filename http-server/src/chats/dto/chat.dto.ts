@@ -1,6 +1,7 @@
 import {IsId, IsIdArray, IsNumberArray} from "../../common/decorators/is-id/is-id.decorator.js"
-import {IsEnum, IsNotEmpty, IsString, Length, IsOptional, IsNumber} from "class-validator";
+import {IsEnum, IsNotEmpty, IsString, Length, IsOptional, IsNumber, ArrayMaxSize} from "class-validator";
 import { PrivilageEnum, ChatEnum } from "../../generated/prisma/enums.js";
+import {Optional} from "@nestjs/common";
 
 export class PostFileDto {
 	@IsNumber()
@@ -28,6 +29,10 @@ export class MessageDto {
 	@IsNotEmpty()
 	@Length(1, 500)
 	message: string;
+	@IsOptional()
+	@IsIdArray()
+	@ArrayMaxSize(5)
+	files: bigint[];
 }
 
 /**

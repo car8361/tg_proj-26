@@ -3,6 +3,7 @@ import {ChatEnum, KnownErrorAlerts, PrivilageEnum} from "../utils.ts";
 import {queryClient} from "../../queryClient.ts";
 import {useNavigate} from "react-router";
 import {AlertEnum, getTanstackAlerts} from "../../utils/Alert.ts";
+import type {FileStorageInterface} from "../../storages/FileStorage.ts";
 
 export const useMutationChat = () => {
 	const navigate = useNavigate();
@@ -121,7 +122,7 @@ export const useMutationLeaveChat = () => {
 export const useMutationSendMessage = () => {
 	const Alert = getTanstackAlerts();
 	return useMutation({
-		mutationFn: async ({chatId, message}: { chatId: string, message: string }) => {
+		mutationFn: async ({chatId, message}: { chatId: string, message: string, files: FileStorageInterface[] }) => {
 			const res = await fetch(`/api/chats/${chatId}/messages`, {
 				method: "POST",
 				credentials: "include",

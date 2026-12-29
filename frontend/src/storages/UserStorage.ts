@@ -20,13 +20,11 @@ const notify = () => {
 
 export function findAndMergeUser<T extends {user_id: string}>(data?: T[]) {
 	if (!data) return;
-	const tfield = [...users];
 	const nfield = [];
 	for (const d of data) {
 		let i = 0;
-		for (const u of tfield) {
+		for (const u of users) {
 			if (d.user_id === u.user_id) {
-				tfield.splice(i, 1);
 				nfield.push({...u, ...d});
 				break;
 			}

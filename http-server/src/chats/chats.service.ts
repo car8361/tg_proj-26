@@ -41,18 +41,9 @@ export class ChatsService {
 			where: { chat_id: chatId },
 			select: { user_id: true, chat_user_user_reference: true }
 		})
-		const r = {
-			id: i.id,
-			user_id: i.user_id,
-			chat_id: i.chat_id,
-			msg: i.msg,
-			created_at: i.created_at,
-			username: i.chat_message_user_reference.username,
-			display_name: i.chat_message_user_reference.display_name,
-			picture: i.chat_message_user_reference.picture,
-		};
+		const {chat_message_user_reference: user, ...data} = i;
 		let roomIds = this.usersRowToEmitField(users); // USERID FILTRING WEBSOCKETS
-		this.gateway.emitMessageToRoom(roomIds, "chats:messages:sent", Object.fromEntries(Object.entries(r).map(([key, value]) => typeof value === "bigint" ? ([key, value.toString()]) : ([key, value]))));
+		this.gateway.emitMessageToRoom(roomIds, "chats:messages:sent", ChatMessageResZod.parse({...user, ...data}));
 		return;
 	}
 

@@ -61,6 +61,11 @@ export const appendFile = (fdata: FileStorageInterface) => {
 	notify();
 }
 
+export const clearFiles = () => {
+	files = garbageField;
+	notify();
+}
+
 export const useFileStorage = () => {
 	return useSyncExternalStore(subscribe, getSnapshot);
 }

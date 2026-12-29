@@ -66,7 +66,7 @@ import {PrivilageOrder} from "../../../queries/utils.ts";
 import {useMemberStorage} from "../../../storages/MemberStorage.ts";
 import {useRelationStorage} from "../../../storages/RelationStorage.ts";
 import {AlertEnum, getTanstackAlerts} from "../../../utils/Alert.ts";
-import {appendFile, removeFile, useFileStorage} from "../../../storages/FileStorage.ts";
+import {appendFile, clearFiles, removeFile, useFileStorage} from "../../../storages/FileStorage.ts";
 import Loading from "../../../components/Loading.tsx";
 
 export function Members({selectedChat, chatId, className} : {selectedChat: ChatBody, chatId: string | null, className?: string}) {
@@ -320,6 +320,16 @@ export function Chat({selectedChat, chatId, className} : {selectedChat: ChatBody
 
 	const {data: meData} = useQueryMe();
 
+	const files = useFileStorage();
+
+	const inputWrapperRef = useRef<HTMLDivElement>(null);
+
+	const animateWrapperRef = () => {
+		inputWrapperRef.current?.classList.remove("animate-error");
+		void inputWrapperRef.current?.offsetWidth;
+		inputWrapperRef.current?.classList.add("animate-error");
+	};
+
 	return (
 		<div className={`flex flex-1 flex-col font-bold relative ${className} max-h-dvh overflow-y-scroll`}>
 			<ChatHeader selectedChat={selectedChat} />
@@ -343,7 +353,7 @@ export function Chat({selectedChat, chatId, className} : {selectedChat: ChatBody
 					</button>
 				)}
 			</div>
-			<div className="flex flex-col h-fit bg-white border border-gray-700 m-5 rounded-xl shadow-xl p-1">
+			<div className="flex flex-col h-fit bg-white border border-gray-700 m-5 rounded-xl shadow-xl p-1" ref={inputWrapperRef}>
 				{attachments.length > 0 && (<div className="flex flex-wrap gap-2">
 					{attachments.map((attachment, i) => (
 						<div className="flex flex-col w-50 h-50 bg-gray-100 rounded-lg relative p-2">
@@ -371,17 +381,23 @@ export function Chat({selectedChat, chatId, className} : {selectedChat: ChatBody
 						   onChange={(e) => setInputValue(e.currentTarget.value)}
 						   onKeyDown={(e) => {
 						if (e.key === "Enter") {
-							if (e.currentTarget.value.length > 0)
-							{
-								sendMessage.mutate({
-									message: e.currentTarget.value,
-									chatId: chatId
-								});
-								setInputValue("");
-							}
+							if (e.currentTarget.value.trim().length === 0) return animateWrapperRef();
+							if (files.findIndex(v => !v.uploaded) !== -1) return animateWrapperRef();
+							sendMessage.mutate({
+								message: e.currentTarget.value,
+								chatId: chatId,
+								files: files
+							});
+							setInputValue("");
 						}
 					}} />
-					<button className="my-auto cursor-pointer group transition-all duration-75 hover:bg-gray-200 rounded-lg p-1" onClick={() => {if (inputValue.length > 0)  {sendMessage.mutate({message: inputValue, chatId: chatId}); setInputValue("");}}}>
+					<button className="my-auto cursor-pointer group transition-all duration-75 hover:bg-gray-200 rounded-lg p-1"
+							onClick={() => {
+								if (inputValue.trim().length === 0) return animateWrapperRef();
+								if (files.findIndex(v => !v.uploaded) !== -1) return animateWrapperRef();
+								sendMessage.mutate({message: inputValue, chatId: chatId, files: files}); setInputValue("");
+								clearFiles();
+							}}>
 						<SendHorizonal className="lg:size-10 size-8" />
 					</button>
 					<button ref={refs.setReference} {...getReferenceProps()} className="my-auto cursor-pointer group duration-75 hover:bg-gray-200 rounded-lg p-1" onClick={() => setEmojisActive(v => !v)}>
@@ -578,8 +594,8 @@ function UploadMenu({chatId} : {chatId: string}) {
 		input.size = 1;
 		input.onchange = async (e) => {
 			if (!input.files) return;
-			if (input.size > 10 * 1024 * 1024) return Alert("Invalid upload", AlertEnum.WARNING, "File size exceeded the size limiti (10MB)");
 			const f = input.files[0];
+			if (f.size > 10 * 1024 * 1024) return Alert("Invalid upload", AlertEnum.WARNING, "File size exceeded the size limit (10MB)");
 			const length = f.size;
 			const {url, id} = await getFilePresigned.mutateAsync({chatId: chatId, length: length});
 			cloudflareUpload.mutate({presigned: url, file: f});
@@ -680,7 +696,7 @@ function ChatMessage({message, user} : {message: Message, user: MeData | undefin
 				<div className="flex flex-col gap-2 lg:text-2xl">
 					<div className="flex flex-row flex-wrap">
 						<p className="mb-auto truncate">{message.display_name}</p>
-						<p className="mb-auto truncate font-normal lg:text-xl ml-1">{normalDate(message.created_at.toString())}</p>
+						<p className="mb-auto truncate font-normal lg:text-xl ml-1">{new Date(message.created_at).toLocaleString("cs-CZ")}</p>
 					</div>
 					<p className="break-all">{message.msg}</p>
 					{isEditing && (
