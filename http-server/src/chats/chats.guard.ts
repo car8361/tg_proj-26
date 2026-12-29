@@ -92,6 +92,7 @@ export class IsChatPrivilage implements CanActivate {
 		const session = request.session;
 		const chatId = request.params.chatId;
 		const userId = session.userId;
+		console.log("\n\n\nRECEIVED:", session, chatId, userId);
 		const result = await this.conn.chat_user.findFirst({
 			where: {user_id: userId, chat_id: chatId, privilage: { in: roles}},
 			select: {user_id: true},
@@ -233,7 +234,11 @@ export class IsFriends implements CanActivate {
 	async canActivate(context: ExecutionContext) {
 		const req = context.switchToHttp().getRequest();
 		const targetIds = req.body.targetIds;
-		if (!areBigintParsable(targetIds)) return false;
+		console.log(targetIds);
+		if (!areBigintParsable(targetIds)) {
+			console.log("UNPARSABLE")
+			return false;
+		}
 		const q = await this.conn.relation.findMany({
 			where: {relation_other_user_reference: {id: { in: targetIds.map(v => BigInt(v))}}, relationship: "FRIEND"},
 			select: {id: true}

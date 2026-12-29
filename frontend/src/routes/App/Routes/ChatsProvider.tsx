@@ -116,7 +116,7 @@ export function Members({selectedChat, chatId, className} : {selectedChat: ChatB
 			</div>
 		</div>
 			{addMembers && (
-				<AddMemberDiv chatId={chatId} chatMembers={members} setOpen={setAddMembers} />
+				<AddMemberDiv chatId={chatId} chatMembers={members} setOpen={setAddMembers} setVisible={setAddMembers} />
 			)}
 		</>
 	)
@@ -177,7 +177,9 @@ function ChatMember({member, chatId, mePrivilage} : {member: ChatMember, chatId:
 		"USER": User
 	};
 
-	console.log("MEMBER PRIV: ", member.privilage)
+	useEffect(() => {
+		console.log("RECVIMG: ", member.picture)
+	}, [member])
 
 	return (
 		<>
@@ -754,7 +756,7 @@ function normalDate(date: string) {
 	return date.split('.')[0].replace(/-/g, ".").replace(/T/, " ");
 }
 
-function AddMemberDiv({chatId, setOpen, chatMembers} : {chatId: string | null, setOpen: React.Dispatch<React.SetStateAction<boolean>>, chatMembers: ChatMember[] | undefined,}) {
+function AddMemberDiv({chatId, setOpen, chatMembers, setVisible} : {chatId: string | null, setOpen: React.Dispatch<React.SetStateAction<boolean>>, chatMembers: ChatMember[] | undefined, setVisible: React.Dispatch<React.SetStateAction<boolean>>}) {
 	const [addToChatIds, setAddToChatIds] = useState<string[]>([]);
 	const addToChat = useMutationAddMembers();
 	const relations = useRelationStorage();
@@ -798,6 +800,7 @@ function AddMemberDiv({chatId, setOpen, chatMembers} : {chatId: string | null, s
 							return;
 						}
 						addToChat.mutate({chatId, targetIds: addToChatIds});
+						setVisible(false);
 					}}
 				>
 					<p className="m-auto lg:text-4xl">Confirm</p>

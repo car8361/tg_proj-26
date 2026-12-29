@@ -282,15 +282,12 @@ export class ChatsService {
 	}
 
 	async updateChat(chatId: bigint, name: string) {
-		await this.conn.chat.update({
+		const u = await this.conn.chat.update({
 			where: { id: chatId },
 			data: { name: name },
+			select: {chat_chat_user_reference: {select: {user_id: true}}}
 		})
-		const userIdRows = await this.conn.chat_user.findMany({
-			where: { chat_id: chatId },
-			select: { user_id: true}
-		});
-		const roomIds = this.usersRowToEmitField(userIdRows);
+		const roomIds = u.chat_chat_user_reference.map(v => v.user_id.toString())
 		return this.gateway.emitMessageToRoom(roomIds, "chats:update", {chatId: chatId.toString(), name})
 	}
 
@@ -321,10 +318,11 @@ export class ChatsService {
 			where: { chat_id: chatId },
 			select: { privilage: true, chat_id: true, id: true, user_id: true, chat_user_user_reference: { select: { id: true, username: true, picture: true, display_name: true } } }
 		})
-		return userRows.map(v => {
+		return await Promise.all(userRows.map(async (v) => {
 			const {chat_user_user_reference: user, ...data} = v;
-			return ChatMemberResZod.parse({...user, ...data, display_name: user.display_name});
-		});
+			const img = await this.object.keyToGetPresigned(user.picture);
+			return ChatMemberResZod.parse({...user, ...data, display_name: user.display_name, picture: img});
+		}));
 	}
 
 	async createMembers(userId: bigint, targetIds: bigint[], chatId: bigint) {
