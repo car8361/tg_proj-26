@@ -12,7 +12,6 @@
  */
 import z from 'zod';
 import {filetypemime} from "magic-bytes.js";
-import {randomUUID} from "node:crypto";
 
 export const R2EventSchema = z.object({
 	account: z.string(),
@@ -75,7 +74,7 @@ export default {
 					console.log("Invalid file type (magic bytes)");
 					return message.ack()
 				}
-				const uuid = randomUUID();
+				const uuid = crypto.randomUUID();
 				const destination = prefixDestinationRecord[t] + uuid;
 				const transformed = await (await env.IMAGES.input(new Blob([buffer]).stream()).transform({
 					width: 512,
@@ -108,8 +107,8 @@ export default {
 					})
 					return message.ack();
 				}
-				const uid = randomUUID();
-				const newKey = `${id}/${uid}`;
+				const uid = crypto.randomUUID();
+				const newKey = `files/${uid}`;
 				await env.BUCKET.put(newKey, new Blob([fbuffer]).stream());
 				await env.BUCKET.delete(key);
 				fetch(`https://${env.DESTINATION_DOMAIN}/api/objects/file`, {

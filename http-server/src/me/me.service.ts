@@ -4,10 +4,11 @@ import {PrismaClientKnownRequestError} from "@prisma/client/runtime/client";
 import {SocketGateway} from "../socket/socket.gateway.js";
 import {RelationshipType} from "../generated/prisma/enums.js";
 import {UserResZod} from "../shared/types.js";
+import {ObjectsService} from "../object/objects.service.js";
 
 @Injectable()
 export class MeService {
-	constructor(private readonly conn: PrismaService, private readonly gateway: SocketGateway) {}
+	constructor(private readonly conn: PrismaService, private readonly gateway: SocketGateway, private readonly object: ObjectsService) {}
 
 	async getMe(userId: bigint) {
 		const result = await this.conn.user.findFirstOrThrow({
@@ -29,7 +30,13 @@ export class MeService {
 			}
 			throw e;
 		})
-		return {id: result.id.toString(), username: result.username, description: result.description, picture: String(process.env.BUCKET_DOMAIN) + result.picture, display_name: result.display_name};
+		return {
+			id: result.id.toString(),
+			username: result.username,
+			description: result.description,
+			picture: await this.object.keyToGetPresigned(result.picture),
+			display_name: result.display_name
+		};
 	}
 
 	async patchMe(userId: bigint, display_name: string, description: string) {

@@ -10,10 +10,11 @@ import {Prisma, PrivilageEnum, ChatEnum} from "../generated/prisma/client.js";
 import {SocketGateway} from "../socket/socket.gateway.js";
 import {PrismaClientKnownRequestError} from "@prisma/client/runtime/client";
 import {ChatMemberResZod, ChatMessageResZod} from "../shared/types.js";
+import {ObjectsService} from "../object/objects.service.js";
 
 @Injectable()
 export class ChatsService {
-	constructor(private readonly conn: PrismaService, private readonly gateway: SocketGateway) {}
+	constructor(private readonly conn: PrismaService, private readonly gateway: SocketGateway, private readonly object: ObjectsService) {}
 
 	async handleMessage(userId: bigint, chatId: bigint, username: string, message: string) {
 		const isApart = await this.conn.chat_user.findFirst({
@@ -148,7 +149,7 @@ export class ChatsService {
 				created_at: true
 			}
 		})
-		return msgs.map((m, i) => ({
+		return await Promise.all(msgs.map(async (m, i) => ({
 			id: m.id.toString(),
 			chat_id: m.chat_id.toString(),
 			user_id: m.user_id.toString(),
@@ -156,8 +157,8 @@ export class ChatsService {
 			display_name: m.chat_message_user_reference.display_name,
 			msg: m.msg,
 			created_at: m.created_at,
-			picture: String(process.env.BUCKET_DOMAIN) + m.chat_message_user_reference.picture
-		}));
+			picture: await this.object.keyToGetPresigned(m.chat_message_user_reference.picture)
+		})));
 	}
 
 	async createChat(userId: bigint, chatType: ChatEnum, targetId: bigint) {
@@ -237,51 +238,47 @@ export class ChatsService {
 			select: { display_username: true, chat_id: true, chat_user_user_reference: {select: {picture: true}}, chat_user_chat_reference: { select: { type: true }, } }
 		})
 
-		const res = {chats: allChats.map((a) => { //when directUser chatId === current ID and directUser type is DIRECT ...
+		const res = {chats: await Promise.all(allChats.map(async (a) => { //when directUser chatId === current ID and directUser type is DIRECT ...
 			const searchDirectResult = directUsers.find(u => ( u.chat_id === a.chat_user_chat_reference.id && a.chat_user_chat_reference.type === "DIRECT"))
 			const name = searchDirectResult?.display_username ?? a.chat_user_chat_reference.name;
 			const id = String(a.chat_user_chat_reference.id)
-			const picture = String(process.env.BUCKET_DOMAIN) + (searchDirectResult?.chat_user_user_reference.picture ?? a.chat_user_chat_reference.picture);
+			const picture = await this.object.keyToGetPresigned(a.chat_user_chat_reference.picture); //a?.chat_user_user_reference.picture ??
 			return {name, id, picture}
-		})}
+		}))}
 
 		return res;
 	}
 
 	async getChat(userId: bigint, chatId: bigint) {
-		try {
-			const res = await this.conn.chat_user.findFirstOrThrow({
+		const res = await this.conn.chat_user.findFirstOrThrow({
+			where: {user_id: userId, chat_id: chatId},
+			select: {chat_user_chat_reference: {select: {name: true, id: true, type: true, dm_key: true, picture: true}}},
+		});
+		if (res.chat_user_chat_reference.type === ChatEnum.DIRECT) {
+			const spl = res.chat_user_chat_reference.dm_key!.split(":");
+			const ind = spl.findIndex(i => i === userId.toString()) === 0 ? 1 : 0;
+			const user = await this.conn.chat_user.findFirstOrThrow({
 				where: {user_id: userId, chat_id: chatId},
-				select: {chat_user_chat_reference: {select: {name: true, id: true, type: true, dm_key: true, picture: true}}},
-			});
-			if (res.chat_user_chat_reference.type === ChatEnum.DIRECT) {
-				const spl = res.chat_user_chat_reference.dm_key!.split(":");
-				const ind = spl.findIndex(i => i === userId.toString()) === 0 ? 1 : 0;
-				const user = await this.conn.chat_user.findFirst({
-					where: {user_id: userId, chat_id: chatId},
-					select: { display_username: true, chat_user_user_reference: { select: {picture: true} } }
-				})
-				return {
-					name: user?.display_username,
-					id: res?.chat_user_chat_reference.id.toString(),
-					type: res.chat_user_chat_reference.type,
-					picture: String(process.env.BUCKET_DOMAIN) + user?.chat_user_user_reference.picture,
-				};
-			}
+				select: { display_username: true, chat_user_user_reference: { select: {picture: true} } }
+			}).catch(e => {
+				if (e instanceof PrismaClientKnownRequestError) {
+					if (e.code === "P2025") throw new ConflictException("Other user not found");
+				}
+				throw e;
+			})
 			return {
-				name: res?.chat_user_chat_reference.name,
+				name: user?.display_username,
 				id: res?.chat_user_chat_reference.id.toString(),
 				type: res.chat_user_chat_reference.type,
-				picture: String(process.env.BUCKET_DOMAIN) + res.chat_user_chat_reference.picture,
+				picture: await this.object.keyToGetPresigned(user.chat_user_user_reference.picture),
 			};
-		} catch (err) {
-			if (err instanceof Prisma.PrismaClientKnownRequestError) {
-				if (err.code === "P2025") {
-					throw new NotFoundException("Invalid chat ID");
-				}
-			}
-			throw err;
 		}
+		return {
+			name: res?.chat_user_chat_reference.name,
+			id: res?.chat_user_chat_reference.id.toString(),
+			type: res.chat_user_chat_reference.type,
+			picture: await this.object.keyToGetPresigned(res.chat_user_chat_reference.picture),
+		};
 	}
 
 	async updateChat(chatId: bigint, name: string) {

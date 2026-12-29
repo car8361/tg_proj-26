@@ -32,7 +32,7 @@ export class ObjectsService {
 	async getPresignedUpload(prefix: string, length: number) {
 		if (length > Number(process.env.CLOUDFLARE_UPLOAD_MAX_MB) * 1024 * 1024) throw new ConflictException("Upload too large");
 		const url = await getSignedUrl(this.S3Client, new PutObjectCommand({
-			Bucket: `terra-prod2`,
+			Bucket: process.env.BUCKET_NAME,
 			Key: `uploads/${prefix}`,
 			ContentType: "image/png",
 			ContentLength: length
@@ -42,7 +42,7 @@ export class ObjectsService {
 
 	async getPresignedPerms(key: string) {
 		const url = await getSignedUrl(this.S3Client, new GetObjectCommand({
-			Bucket: `terra-prod2`,
+			Bucket: process.env.BUCKET_NAME,
 			Key: key,
 		}), {expiresIn: 300})
 		return url;
@@ -115,5 +115,13 @@ export class ObjectsService {
 		})
 		this.gateway.emitMessageToRoom([f.user_id.toString()], "chats:messages:file:upload", f.id.toString());
 		return;
+	}
+
+	async keyToGetPresigned(key: string) {
+		const url = await getSignedUrl(this.S3Client, new GetObjectCommand({
+			Bucket: process.env.BUCKET_NAME,
+			Key: key
+		}), {expiresIn: 3600});
+		return url;
 	}
 }
