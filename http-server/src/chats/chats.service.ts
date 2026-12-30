@@ -16,26 +16,33 @@ import {ObjectsService} from "../object/objects.service.js";
 export class ChatsService {
 	constructor(private readonly conn: PrismaService, private readonly gateway: SocketGateway, private readonly object: ObjectsService) {}
 
-	async handleMessage(userId: bigint, chatId: bigint, username: string, message: string) {
+	async handleMessage(userId: bigint, chatId: bigint, username: string, message: string, files: bigint[]) { //check if owns files
 		const isApart = await this.conn.chat_user.findFirst({
 			where: { user_id: userId, chat_id: chatId },
 		})
 		if (!isApart) {
 			throw new ForbiddenException("User not apart of chat");
 		}
-		const i = await this.conn.chat_message.create({
-			data: {user_id: userId, chat_id: chatId, msg: message},
-			select: {id: true, user_id: true, chat_id: true, msg: true, created_at: true, chat_message_user_reference: {
-				select: {username: true, display_name: true, picture: true}
-			}
-			}
-		}).catch((err) => {
-			if (err instanceof Prisma.PrismaClientKnownRequestError) {
-				if (err.code === "P2003") {
-					throw new BadRequestException("Invalid chat ID");
+		const i = await this.conn.$transaction(async (t) => {
+			const m = await t.chat_message.create({
+				data: {user_id: userId, chat_id: chatId, msg: message},
+				select: {id: true, user_id: true, chat_id: true, msg: true, created_at: true, chat_message_user_reference: {
+						select: {username: true, display_name: true, picture: true}
+					}
 				}
-			}
-			throw err;
+			}).catch((err) => {
+				if (err instanceof Prisma.PrismaClientKnownRequestError) {
+					if (err.code === "P2003") {
+						throw new BadRequestException("Invalid chat ID");
+					}
+				}
+				throw err;
+			})
+			await t.chat_file.updateMany({
+				where: {id: {in: files}},
+				data: {chat_message_id: m.id},
+			})
+			return m;
 		})
 		const users = await this.conn.chat_user.findMany({
 			where: { chat_id: chatId },
@@ -43,7 +50,7 @@ export class ChatsService {
 		})
 		const {chat_message_user_reference: user, ...data} = i;
 		let roomIds = this.usersRowToEmitField(users); // USERID FILTRING WEBSOCKETS
-		this.gateway.emitMessageToRoom(roomIds, "chats:messages:sent", ChatMessageResZod.parse({...user, ...data}));
+		this.gateway.emitMessageToRoom(roomIds, "chats:messages:sent", ChatMessageResZod.parse({...user, ...data, file_ids: files.map(v => v.toString())}));
 		return;
 	}
 
@@ -56,30 +63,25 @@ export class ChatsService {
 					chat_message_user_reference: {
 						select: {id: true, username: true, display_name: true, picture: true}
 					},
-					chat_message_chat_reference: {
-						select: {id: true}
-					}
 				}
 			})
 			const rowsGetReceiverUsers = await this.conn.chat_user.findMany({
-				where: { chat_id: m.chat_message_chat_reference.id },
+				where: { chat_id: m.chat_id },
 				select: { user_id: true }
 			})
-			let userIds = this.usersRowToEmitField(rowsGetReceiverUsers);
-			await this.conn.chat_message.delete({
-				where: {id: messageId}
+			await this.conn.$transaction(async (t) => {
+				await t.chat_message.delete({
+					where: {id: messageId}
+				})
+				await t.chat_file.deleteMany({
+					where: {
+						chat_message_id: messageId
+					}
+				})
 			})
-			const r = {
-				id: m.id,
-				user_id: m.user_id,
-				chat_id: m.chat_id,
-				msg: m.msg,
-				created_at: m.created_at,
-				username: m.chat_message_user_reference.username,
-				display_name: m.chat_message_user_reference.display_name,
-				picture: m.chat_message_user_reference.picture,
-			};
-			this.gateway.emitMessageToRoom(userIds, "chats:messages:delete", Object.fromEntries(Object.entries(r).map(([key, value]) => typeof value === "bigint" ? ([key, value.toString()]) : ([key, value]))));
+			let userIds = this.usersRowToEmitField(rowsGetReceiverUsers);
+			const {chat_message_user_reference: user, ...data} = m;
+			this.gateway.emitMessageToRoom(userIds, "chats:messages:delete", {...user, ...data});
 
 		} catch (err) {
 			if (err instanceof Prisma.PrismaClientKnownRequestError) {
@@ -91,17 +93,32 @@ export class ChatsService {
 		}
 	}
 
-	async updMessage(messageId: bigint, newMessage: string) {
+	async updMessage(messageId: bigint, newMessage: string, files: bigint[]) {
 		try {
-			const m = await this.conn.chat_message.update({
-				where: {id: messageId},
-				data: { msg: newMessage },
-				select: {
-					id: true, user_id: true, chat_id: true, msg: true, created_at: true,
-					chat_message_user_reference: {
-						select: { username: true, display_name: true, picture: true}
-					},
-				}
+			const m = await this.conn.$transaction(async (t) => {
+				const m = await t.chat_message.update({
+					where: {id: messageId},
+					data: { msg: newMessage, edited: true },
+					select: {
+						id: true, user_id: true, chat_id: true, msg: true, created_at: true,
+						chat_message_user_reference: {
+							select: { username: true, display_name: true, picture: true}
+						},
+					}
+				})
+				const f = await t.chat_file.findMany({
+					where: {
+						chat_message_id: messageId,
+						id: {notIn: files}
+					}
+				})
+				await t.chat_file.deleteMany({
+					where: {
+						chat_message_id: messageId,
+						id: {notIn: files}
+					}
+				})
+				return m;
 			})
 
 			const rowsUserIds = await this.conn.chat_user.findMany({
@@ -498,9 +515,9 @@ export class ChatsService {
 		return result!.privilage;
 	}
 
-	async initFile(userId: bigint, chatId: bigint) {
+	async initFile(userId: bigint, chatId: bigint, name: string) {
 		const f = await this.conn.chat_file.create({
-			data: {chat_id: chatId, user_id: userId },
+			data: {chat_id: chatId, user_id: userId, name: name },
 		})
 		return f.id;
 	}

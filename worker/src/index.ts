@@ -12,6 +12,7 @@
  */
 import z from 'zod';
 import {filetypemime} from "magic-bytes.js";
+import {env} from "cloudflare:workers";
 
 export const R2EventSchema = z.object({
 	account: z.string(),
@@ -38,7 +39,23 @@ export type R2EventType = z.infer<typeof R2EventSchema>;
 
 const allowedImagesTypes = new Set(["image/png", "image/jpeg"]);
 
+async function deleteObjects(body: any) {
+	const keys = body.keys;
+	if (!keys || !Array.isArray(keys)) return Response.json({success: false}, {status: 400, statusText: "Invalid input"});
+	keys.forEach(key => {
+		env.BUCKET.delete(key);
+	})
+	return Response.json({success: true}, {status: 204, statusText: "OK"})
+}
+
 export default {
+	async fetch(request, env, ctx) {
+		const authHeader = request.headers.get("Authorization");
+		if (authHeader !== env.CLOUDFLARE_WORKER_SECRET) return Response.json({success: false}, {status: 403, statusText: "Invalid authentication"});
+		const url = new URL(request.url);
+		if (url.pathname === "/objects" && request.method === "DELETE") return await deleteObjects(request.body);
+		return Response.json({ success: false }, {status: 404, statusText: "Not Found"});
+	},
 	async queue(batch, env, ctx) {
 		for (const message of batch.messages) {
 			const parsed = R2EventSchema.safeParse(message.body)

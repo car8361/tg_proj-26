@@ -6,6 +6,9 @@ import {Optional} from "@nestjs/common";
 export class PostFileDto {
 	@IsNumber()
 	length: number;
+	@IsString()
+	@Length(1, 128)
+	name: string;
 }
 
 

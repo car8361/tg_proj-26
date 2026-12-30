@@ -12,7 +12,7 @@ import {
   ChatTypes,
   IsChatPrivilage, IsChatType, IsFriends,
   IsHigherPriority, IsHigherThanNewRole, IsMember,
-  IsMessageOwner,
+  IsMessageOwner, OwnsFiles,
   Roles
 } from "./chats.guard.js";
 import {SessionVerified} from "../auth/auth.guard.js";
@@ -32,13 +32,14 @@ export class ChatsController {
   @Post("/:chatId/file")
   @UseGuards(IsMember)
   async postFiles(@Body() body: PostFileDto, @Param("chatId") chatId: bigint, @SessionUserId() userId: bigint) {
-    const id = await this.chatsService.initFile(userId, chatId);
+    const id = await this.chatsService.initFile(userId, chatId, body.name);
     const url = await this.objectService.getPresignedUpload(`cfl:${id}`, body.length);
     return {url, id: String(id)};
   }
 
   @Post("/:chatId/messages") //CHANGED - chatId removed from params, old enpoint: "/:chatId/messages"
   @UseGuards(IsMember)
+  @UseGuards(OwnsFiles)
   @HttpCode(201)
   async postMessage(
       @Body() body: MessageDto,
@@ -47,7 +48,7 @@ export class ChatsController {
       @SessionUsername() username: string
   ) {
     const { message } = body;
-    await this.chatsService.handleMessage(userId, chatId, username, message);
+    await this.chatsService.handleMessage(userId, chatId, username, message, body.files);
     return {success: true, created: true};
   }
 

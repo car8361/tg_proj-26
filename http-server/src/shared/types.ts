@@ -54,6 +54,7 @@ export const ChatMessageResZod = z.object({
 	created_at: z.date(),
 	picture: z.string(),
 	display_name: z.string(),
+	file_ids: z.string().array()
 });
 
 export type ChatMessageRes = z.infer<typeof ChatMessageResZod>;

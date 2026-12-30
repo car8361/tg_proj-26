@@ -1,4 +1,11 @@
-import {BadRequestException, CanActivate, ExecutionContext, Injectable, NotFoundException} from "@nestjs/common";
+import {
+	BadRequestException,
+	CanActivate,
+	ExecutionContext,
+	Inject,
+	Injectable,
+	NotFoundException
+} from "@nestjs/common";
 import {PrismaService} from "../prisma/prisma.service.js";
 import {Reflector} from "@nestjs/core";
 import {ChatEnum, PrivilageEnum} from "../generated/prisma/enums.js";
@@ -225,6 +232,29 @@ export class IsMember implements CanActivate {
 		})
 		if (!r || !r.id) return false;
 		return true;
+	}
+}
+
+@Injectable()
+export class OwnsFiles implements CanActivate {
+	constructor(private readonly conn: PrismaService) {}
+	async canActivate(context: ExecutionContext) {
+		const req = context.switchToHttp().getRequest();
+		const userId = req.session.userId;
+		const chatId = req.params.chatId;
+		const files =  req.body.files;
+		if (!Array.isArray(files)) return false;
+		if (!isBigintParsable(userId) || !isBigintParsable(chatId) || !areBigintParsable(files)) return false;
+		const f = await this.conn.chat_file.findMany({
+			where: {
+				path: {not: null},
+				id: {in: files.map(v => BigInt(v))},
+				user_id: BigInt(userId),
+				chat_id: BigInt(chatId)
+			},
+			select: {id: true}
+		});
+		return f.length === files.length;
 	}
 }
 

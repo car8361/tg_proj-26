@@ -124,4 +124,8 @@ export class ObjectsService {
 		}), {expiresIn: 3600});
 		return url;
 	}
+
+	deleteObject(key: string) {
+		fetch("https://")
+	}
 }
