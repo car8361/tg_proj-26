@@ -45,6 +45,13 @@ export const RelationResZod = z.object({
 
 export type RelationRes = z.infer<typeof RelationResZod>;
 
+export const FileMetadataInterfaceZod = z.object({
+	id: Id,
+	name: z.string(),
+	size: z.number(),
+})
+export type FileMetadataInterface = z.infer<typeof FileMetadataInterfaceZod>;
+
 export const ChatMessageResZod = z.object({
 	id: Id,
 	chat_id: Id,
@@ -54,7 +61,7 @@ export const ChatMessageResZod = z.object({
 	created_at: z.date(),
 	picture: z.string(),
 	display_name: z.string(),
-	file_ids: z.string().array()
+	files: FileMetadataInterfaceZod.array()
 });
 
 export type ChatMessageRes = z.infer<typeof ChatMessageResZod>;

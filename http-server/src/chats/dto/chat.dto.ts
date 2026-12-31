@@ -59,6 +59,8 @@ export class GetMessagesDto {
 export class PatchMessagesDto {
 	@Length(1, 500)
 	message: string;
+	@IsIdArray()
+	files: bigint[];
 }
 
 /**

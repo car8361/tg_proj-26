@@ -1,16 +1,18 @@
 import {useEffect, useMemo, useSyncExternalStore} from "react";
 import type {ChatMessage} from "../queries/chats/types.ts";
 import {useQueryChatMessages} from "../queries/chats/queries.ts";
-import {appendUsersUnique, appendUserUnique, findAndMergeUser, useUsersStorage} from "./UserStorage.ts";
+import {appendUsersUnique, findAndMergeUser, useUsersStorage} from "./UserStorage.ts";
 import {UserDataZod} from "../queries/auth/types.ts";
 import z from "zod";
+import {FileMetadataInterfaceZod} from "../../../http-server/src/shared/types.ts";
 
 export const MessageStorageInterfaceZod = z.object({
 	id: z.string(),
 	chat_id: z.string(),
 	user_id: z.string(),
 	msg: z.string(),
-	created_at: z.union([z.string(), z.date()]).pipe(z.coerce.date())
+	created_at: z.union([z.string(), z.date()]).pipe(z.coerce.date()),
+	files: FileMetadataInterfaceZod.array(),
 })
 
 export type MessageStorageInterface = z.infer<typeof MessageStorageInterfaceZod>;

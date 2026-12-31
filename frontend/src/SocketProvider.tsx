@@ -14,7 +14,7 @@ import {
 	type RelationUserRes,
 } from "../../http-server/src/shared/types.js";
 import {appendRelation, deleteRelation, updateRelation} from "./storages/RelationStorage.ts";
-import {removeFile, updateFile} from "./storages/FileStorage.ts";
+import {removeLocalFile, updateLocalFile} from "./storages/LocalFileStorage.ts";
 
 const socket = import.meta.env.VITE_DEV === "true" ?
 	io("localhost:3000",{
@@ -39,8 +39,8 @@ const wsEndpoints = [
 	{"url": "relations:add", "func": (data: RelationUserRes) => { appendRelation(data) } }, //WORKING
 	{"url": "relations:delete", "func": (data: { user_id: string }) => { deleteRelation(data) } }, //WORKING
 	{"url": "relations:update", "func": (data: RelationRes) => { updateRelation(data) } }, //WORKING
-	{"url": "chats:messages:files:upload", "func": (id: string) => {updateFile(id) } },
-	{"url": "chats:messages:files:drop", "func": (id: string) => {removeFile(id) } },
+	{"url": "chats:messages:files:upload", "func": (id: string) => {updateLocalFile(id) } },
+	{"url": "chats:messages:files:drop", "func": (id: string) => {removeLocalFile(id) } },
 ]
 
 function SocketProvider({children}: {children: ReactNode}) {

@@ -3,7 +3,7 @@ import {ChatEnum, KnownErrorAlerts, PrivilageEnum} from "../utils.ts";
 import {queryClient} from "../../queryClient.ts";
 import {useNavigate} from "react-router";
 import {AlertEnum, getTanstackAlerts} from "../../utils/Alert.ts";
-import type {FileStorageInterface} from "../../storages/FileStorage.ts";
+import type {LocalFileStorageInterface} from "../../storages/LocalFileStorage.ts";
 
 export const useMutationChat = () => {
 	const navigate = useNavigate();
@@ -122,12 +122,12 @@ export const useMutationLeaveChat = () => {
 export const useMutationSendMessage = () => {
 	const Alert = getTanstackAlerts();
 	return useMutation({
-		mutationFn: async ({chatId, message}: { chatId: string, message: string, files: FileStorageInterface[] }) => {
+		mutationFn: async ({chatId, message, files}: { chatId: string, message: string, files: string[] }) => {
 			const res = await fetch(`/api/chats/${chatId}/messages`, {
 				method: "POST",
 				credentials: "include",
 				headers: {"Content-Type": "application/json"},
-				body: JSON.stringify({message})
+				body: JSON.stringify({message, files})
 			})
 			if (!res.ok) {
 				const v = KnownErrorAlerts[res.status];
@@ -265,12 +265,12 @@ export const useMutationChatPicture = () => {
 export const useMutationUploadFile = () => {
 	const Alert = getTanstackAlerts();
 	return useMutation({
-		mutationFn: async ({length, chatId}: { length: number, chatId: string }) => {
+		mutationFn: async ({length, chatId, name}: { length: number, chatId: string, name: string }) => {
 			const res = await fetch(`/api/chats/${chatId}/file`, {
 				method: "POST",
 				credentials: "include",
 				headers: {"Content-Type": "application/json"},
-				body: JSON.stringify({length})
+				body: JSON.stringify({length, name})
 			})
 			if (!res.ok) {
 				const v = KnownErrorAlerts[res.status];

@@ -1,8 +1,9 @@
-import {BadRequestException, ConflictException, Injectable} from '@nestjs/common';
+import {BadRequestException, ConflictException, Injectable, NotFoundException} from '@nestjs/common';
 import {GetObjectCommand, PutObjectCommand, S3Client} from "@aws-sdk/client-s3";
 import { getSignedUrl} from "@aws-sdk/s3-request-presigner";
 import {PrismaService} from "../prisma/prisma.service.js";
 import {SocketGateway} from "../socket/socket.gateway.js";
+import {PrismaClientKnownRequestError} from "../generated/prisma/internal/prismaNamespace.js";
 
 @Injectable()
 export class ObjectsService {
@@ -99,21 +100,33 @@ export class ObjectsService {
 
 	async patchFile(destination: string, metadata: string, success: boolean) {
 		const s = metadata.split(":");
-		const id = s.pop();
+		const fileId = s.pop();
 		const type = s.pop();
-		if (!id || !type) throw new BadRequestException("Invalid upload key");
+		if (!fileId || !type) throw new BadRequestException("Invalid upload key");
+		const u = await this.conn.chat_file.findFirstOrThrow({
+			where: {
+				id: BigInt(fileId)
+			},
+			select: {user_id: true}
+		}).catch((e) => {
+			if (e instanceof PrismaClientKnownRequestError) {
+				if (e.code === "P2025") throw new NotFoundException("User not found");
+			}
+			throw e;
+		})
+		const userId = u.user_id;
 		if (!success) {
 			const f = await this.conn.chat_file.delete({
-				where: {id: BigInt(id)},
+				where: {id: BigInt(userId)},
 			})
-			this.gateway.emitMessageToRoom([f.user_id.toString()], "chats:messages:file:fail", f.id.toString());
+			this.gateway.emitMessageToRoom([f.user_id.toString()], "chats:messages:files:fail", f.id.toString());
 			return;
 		}
 		const f = await this.conn.chat_file.update({
-			where: {id: BigInt(id)},
+			where: {id: BigInt(fileId)},
 			data: {path: destination}
 		})
-		this.gateway.emitMessageToRoom([f.user_id.toString()], "chats:messages:file:upload", f.id.toString());
+		this.gateway.emitMessageToRoom([f.user_id.toString()], "chats:messages:files:upload", f.id.toString());
 		return;
 	}
 
@@ -125,7 +138,14 @@ export class ObjectsService {
 		return url;
 	}
 
-	deleteObject(key: string) {
-		fetch("https://")
+	deleteObjects(keys: string[]) {
+		fetch(`${process.env.WORKER_URL}/objects`, {
+			method: "DELETE",
+			headers: {
+				"Authorization": String(process.env.CLOUDFLARE_WORKER_SECRET),
+				"Content-Type": "application/json"
+			},
+			body: JSON.stringify({keys})
+		});
 	}
 }

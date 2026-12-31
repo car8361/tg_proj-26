@@ -12,6 +12,7 @@ export default defineConfig(({mode}) => {
       proxy: {
         "/api": env.VITE_BACKEND_URL,
       }
-    }
+    },
+    build: {sourcemap: true},
   })
 })

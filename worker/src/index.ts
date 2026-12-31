@@ -117,23 +117,26 @@ export default {
 				const file = await env.BUCKET.get(key);
 				const fbuffer = await file?.arrayBuffer();
 				if (!fbuffer) {
-					fetch(`https://${env.DESTINATION_DOMAIN}/api/objects/file`, {
+					const res = await fetch(`https://${env.DESTINATION_DOMAIN}/api/objects/file`, {
 						method: "PATCH",
 						headers: {"Authorization": String(env.CLOUDFLARE_WORKER_SECRET), "Content-Type": "application/json"},
 						body: JSON.stringify({destination: "", metadata: value, success: false}),
 					})
+					console.log(res);
+					console.log(res.statusText);
 					return message.ack();
 				}
 				const uid = crypto.randomUUID();
 				const newKey = `files/${uid}`;
 				await env.BUCKET.put(newKey, new Blob([fbuffer]).stream());
 				await env.BUCKET.delete(key);
-				fetch(`https://${env.DESTINATION_DOMAIN}/api/objects/file`, {
+				const res = await fetch(`https://${env.DESTINATION_DOMAIN}/api/objects/file`, {
 					method: "PATCH",
 					headers: {"Authorization": String(env.CLOUDFLARE_WORKER_SECRET), "Content-Type": "application/json"},
 					body: JSON.stringify({destination: newKey, metadata: value, success: true}),
 				})
-
+				console.log(res);
+				console.log(res.statusText);
 				return message.ack();
 			}
 		}

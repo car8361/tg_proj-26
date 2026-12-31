@@ -1,5 +1,6 @@
 import z from "zod";
 import {ChatEnum} from "../utils.js"
+import {FileMetadataInterfaceZod} from "../../../../http-server/src/shared/types.ts";
 
 export const ChatBodyZod = z.object({
 	name: z.string(),
@@ -31,6 +32,7 @@ export const ChatMessageZod = z.object({
 	created_at: z.date(),
 	picture: z.string(),
 	display_name: z.string(),
+	files: FileMetadataInterfaceZod.array()
 });
 
 export type ChatMessage = z.infer<typeof ChatMessageZod>;

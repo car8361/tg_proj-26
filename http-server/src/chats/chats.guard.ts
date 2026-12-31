@@ -243,8 +243,14 @@ export class OwnsFiles implements CanActivate {
 		const userId = req.session.userId;
 		const chatId = req.params.chatId;
 		const files =  req.body.files;
-		if (!Array.isArray(files)) return false;
-		if (!isBigintParsable(userId) || !isBigintParsable(chatId) || !areBigintParsable(files)) return false;
+		if (!Array.isArray(files)) {
+			console.log("NOT ARRAY");
+			return false;
+		}
+		if (!isBigintParsable(userId) || !isBigintParsable(chatId) || !areBigintParsable(files)) {
+			console.log("UNPARSABLE")
+			return false;
+		}
 		const f = await this.conn.chat_file.findMany({
 			where: {
 				path: {not: null},

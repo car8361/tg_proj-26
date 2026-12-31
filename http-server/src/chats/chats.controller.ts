@@ -68,7 +68,8 @@ export class ChatsController {
       @Param('messageId', ParseBigintPipe) messageId: bigint,
   ) {
     const newMessage = body.message;
-    await this.chatsService.updMessage(messageId, newMessage)
+    const files = body.files;
+    await this.chatsService.updMessage(messageId, newMessage, files);
     return {success: true};
   }
 

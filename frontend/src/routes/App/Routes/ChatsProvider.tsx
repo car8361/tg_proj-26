@@ -66,8 +66,9 @@ import {PrivilageOrder} from "../../../queries/utils.ts";
 import {useMemberStorage} from "../../../storages/MemberStorage.ts";
 import {useRelationStorage} from "../../../storages/RelationStorage.ts";
 import {AlertEnum, getTanstackAlerts} from "../../../utils/Alert.ts";
-import {appendFile, clearFiles, removeFile, useFileStorage} from "../../../storages/FileStorage.ts";
+import {appendLocalFile, clearLocalFiles, removeLocalFile, useLocalFileStorage} from "../../../storages/LocalFileStorage.ts";
 import Loading from "../../../components/Loading.tsx";
+import type {FileMetadataInterface} from "../../../../../http-server/src/shared/types.ts";
 
 export function Members({selectedChat, chatId, className} : {selectedChat: ChatBody, chatId: string | null, className?: string}) {
 	const {data: meData} = useQueryMe();
@@ -240,7 +241,6 @@ function ChatMember({member, chatId, mePrivilage} : {member: ChatMember, chatId:
 }
 
 export function Chat({selectedChat, chatId, className} : {selectedChat: ChatBody, chatId: string, className?: string}) {
-	console.log("render");
 	const navigate = useNavigate();
 	const messages = useMessageStorage(chatId);
 
@@ -287,10 +287,9 @@ export function Chat({selectedChat, chatId, className} : {selectedChat: ChatBody
 
 	const initScroll = useRef(false);
 
-	const attachments = useFileStorage();
+	const attachments = useLocalFileStorage();
 
 	useEffect(() => {
-		//if (!initScroll.current) { }
 		console.log("SCROLLOejiavmwthweljainm is")
 		inputRef.current?.scrollIntoView({ behavior: "instant" }); setFastScrollVisible(false); initScroll.current = false;
 	}, [messages, attachments]);
@@ -319,8 +318,6 @@ export function Chat({selectedChat, chatId, className} : {selectedChat: ChatBody
 	const emojiDivRef = useRef<HTMLDivElement>(null);
 
 	const {data: meData} = useQueryMe();
-
-	const files = useFileStorage();
 
 	const inputWrapperRef = useRef<HTMLDivElement>(null);
 
@@ -359,7 +356,7 @@ export function Chat({selectedChat, chatId, className} : {selectedChat: ChatBody
 						<div className="flex flex-col w-50 h-50 bg-gray-100 rounded-lg relative p-2">
 							<button className="ml-auto mb-auto absolute top-1 right-1 cursor-pointer"
 									onClick={() => {
-										removeFile(attachment.id);
+										removeLocalFile(attachment.id);
 									}}
 							>
 								<X/>
@@ -382,21 +379,22 @@ export function Chat({selectedChat, chatId, className} : {selectedChat: ChatBody
 						   onKeyDown={(e) => {
 						if (e.key === "Enter") {
 							if (e.currentTarget.value.trim().length === 0) return animateWrapperRef();
-							if (files.findIndex(v => !v.uploaded) !== -1) return animateWrapperRef();
+							if (attachments.findIndex(v => !v.uploaded) !== -1) return animateWrapperRef();
 							sendMessage.mutate({
 								message: e.currentTarget.value,
 								chatId: chatId,
-								files: files
+								files: attachments.map(v => v.id)
 							});
+							clearLocalFiles();
 							setInputValue("");
 						}
 					}} />
 					<button className="my-auto cursor-pointer group transition-all duration-75 hover:bg-gray-200 rounded-lg p-1"
 							onClick={() => {
 								if (inputValue.trim().length === 0) return animateWrapperRef();
-								if (files.findIndex(v => !v.uploaded) !== -1) return animateWrapperRef();
-								sendMessage.mutate({message: inputValue, chatId: chatId, files: files}); setInputValue("");
-								clearFiles();
+								if (attachments.findIndex(v => !v.uploaded) !== -1) return animateWrapperRef();
+								sendMessage.mutate({message: inputValue, chatId: chatId, files: attachments.map(v => v.id)}); setInputValue("");
+								clearLocalFiles();
 							}}>
 						<SendHorizonal className="lg:size-10 size-8" />
 					</button>
@@ -596,11 +594,12 @@ function UploadMenu({chatId} : {chatId: string}) {
 			if (!input.files) return;
 			const f = input.files[0];
 			if (f.size > 10 * 1024 * 1024) return Alert("Invalid upload", AlertEnum.WARNING, "File size exceeded the size limit (10MB)");
+			if (f.name.length > 128) return Alert("Invalid upload", AlertEnum.WARNING, "Invalid file name")
 			const length = f.size;
-			const {url, id} = await getFilePresigned.mutateAsync({chatId: chatId, length: length});
+			const {url, id} = await getFilePresigned.mutateAsync({chatId: chatId, length: length, name: f.name});
 			cloudflareUpload.mutate({presigned: url, file: f});
 			if (!id || !url) return Alert("Invalid upload", AlertEnum.ERROR, "A server error has occured, please retry in a bit");
-			appendFile({name: f.name, file: f, uploaded: false, id: id});
+			appendLocalFile({name: f.name, file: f, uploaded: false, id: id});
 			input.remove();
 		}
 		input.oncancel = () => {
@@ -651,6 +650,7 @@ type Message = {
 	created_at: Date
 	picture: string
 	display_name: string
+	files: FileMetadataInterface[]
 }
 
 function ChatMessage({message, user} : {message: Message, user: MeData | undefined}) {
@@ -694,9 +694,20 @@ function ChatMessage({message, user} : {message: Message, user: MeData | undefin
 			<div className="flex flex-row gap-2 w-[90%] mx-auto max-w-full overflow-hidden my-4">
 				<img src={message.picture} className="rounded-full aspect-square h-10" />
 				<div className="flex flex-col gap-2 lg:text-2xl">
-					<div className="flex flex-row flex-wrap">
-						<p className="mb-auto truncate">{message.display_name}</p>
-						<p className="mb-auto truncate font-normal lg:text-xl ml-1">{new Date(message.created_at).toLocaleString("cs-CZ")}</p>
+					<div className="flex flex-col">
+						{message.files.map(v => (
+							<div className="w-full max-w-[500px] p-2 flex flex-row bg-gray-200 shadow-lg border border-gray-500">
+								<File className="size-auto"></File>
+								<div className="flex flex-col">
+									<p>{v.name}</p>
+									<p className="text-sm">{v.size} bytes</p>
+								</div>
+							</div>
+						))}
+						<div className={"flex flex-row flex-wrap"}>
+							<p className="mb-auto truncate">{message.display_name}</p>
+							<p className="mb-auto truncate font-normal lg:text-xl ml-1">{new Date(message.created_at).toLocaleString("cs-CZ")}</p>
+						</div>
 					</div>
 					<p className="break-all">{message.msg}</p>
 					{isEditing && (

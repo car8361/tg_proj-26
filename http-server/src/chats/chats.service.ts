@@ -48,9 +48,13 @@ export class ChatsService {
 			where: { chat_id: chatId },
 			select: { user_id: true, chat_user_user_reference: true }
 		})
+		const f = await this.conn.chat_file.findMany({
+			where: { id: {in: files}},
+			select: {name: true, id: true, size: true, created_at: true}
+		})
 		const {chat_message_user_reference: user, ...data} = i;
 		let roomIds = this.usersRowToEmitField(users); // USERID FILTRING WEBSOCKETS
-		this.gateway.emitMessageToRoom(roomIds, "chats:messages:sent", ChatMessageResZod.parse({...user, ...data, file_ids: files.map(v => v.toString())}));
+		this.gateway.emitMessageToRoom(roomIds, "chats:messages:sent", ChatMessageResZod.parse({...user, ...data, files: f}));
 		return;
 	}
 
@@ -96,6 +100,19 @@ export class ChatsService {
 	async updMessage(messageId: bigint, newMessage: string, files: bigint[]) {
 		try {
 			const m = await this.conn.$transaction(async (t) => {
+				const f = await t.chat_file.findMany({
+					where: {
+						chat_message_id: messageId,
+						id: {notIn: files}
+					},
+					select: {path: true}
+				})
+				await t.chat_file.deleteMany({
+					where: {
+						chat_message_id: messageId,
+						id: {notIn: files}
+					}
+				})
 				const m = await t.chat_message.update({
 					where: {id: messageId},
 					data: { msg: newMessage, edited: true },
@@ -104,31 +121,18 @@ export class ChatsService {
 						chat_message_user_reference: {
 							select: { username: true, display_name: true, picture: true}
 						},
+						chatFiles: true
 					}
 				})
-				const f = await t.chat_file.findMany({
-					where: {
-						chat_message_id: messageId,
-						id: {notIn: files}
-					}
-				})
-				await t.chat_file.deleteMany({
-					where: {
-						chat_message_id: messageId,
-						id: {notIn: files}
-					}
-				})
+				this.object.deleteObjects(f.map(v => v.path!)); //mustnt be an empty path - uploads only work on non null files
 				return m;
 			})
-
 			const rowsUserIds = await this.conn.chat_user.findMany({
 				where: { chat_id: m.chat_id },
 				select: { user_id: true }
 			})
 			const rids = rowsUserIds.map(v => v.user_id.toString());
-			const {chat_message_user_reference: user, ...data} = m;
-
-			console.log("EMITTING TO: ", ChatMessageResZod.parse({...user, ...data}))
+			const {chat_message_user_reference: user, chatFiles: newFiles, ...data} = m;
 
 			this.gateway.emitMessageToRoom(rids, "chats:messages:update", ChatMessageResZod.parse({...user, ...data}));
 		} catch (err) {
@@ -154,7 +158,8 @@ export class ChatsService {
 					select: {username: true, picture: true, display_name: true}
 				},
 				msg: true,
-				created_at: true
+				created_at: true,
+				chatFiles: {select: {id: true, name: true, size: true}}
 			}
 		})
 		return await Promise.all(msgs.map(async (m, i) => ({
@@ -165,7 +170,8 @@ export class ChatsService {
 			display_name: m.chat_message_user_reference.display_name,
 			msg: m.msg,
 			created_at: m.created_at,
-			picture: await this.object.keyToGetPresigned(m.chat_message_user_reference.picture)
+			picture: await this.object.keyToGetPresigned(m.chat_message_user_reference.picture),
+			files: m.chatFiles.map(v => ({id: v.id.toString(), name: v.name, size: v.size})) ?? []
 		})));
 	}
 
