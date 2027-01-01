@@ -16,6 +16,15 @@ import {ObjectsService} from "../object/objects.service.js";
 export class ChatsService {
 	constructor(private readonly conn: PrismaService, private readonly gateway: SocketGateway, private readonly object: ObjectsService) {}
 
+	async getFileUrl(fileId: bigint) {
+		const q = await this.conn.chat_file.findFirst({
+			where: {id: fileId, path: {not: null}},
+			select: {path: true, name: true}
+		})
+		if (!q?.path) throw new NotFoundException("File not found");
+		return await this.object.keyToGetDownloadPresigned(q.path, q.name);
+	}
+
 	async handleMessage(userId: bigint, chatId: bigint, username: string, message: string, files: bigint[]) { //check if owns files
 		const isApart = await this.conn.chat_user.findFirst({
 			where: { user_id: userId, chat_id: chatId },
@@ -158,17 +167,20 @@ export class ChatsService {
 				chatFiles: {select: {id: true, name: true, size: true}}
 			}
 		})
-		return await Promise.all(msgs.map(async (m, i) => ({
-			id: m.id.toString(),
-			chat_id: m.chat_id.toString(),
-			user_id: m.user_id.toString(),
-			username: m.chat_message_user_reference.username,
-			display_name: m.chat_message_user_reference.display_name,
-			msg: m.msg,
-			created_at: m.created_at,
-			picture: await this.object.keyToGetPresigned(m.chat_message_user_reference.picture),
-			files: m.chatFiles.map(v => ({id: v.id.toString(), name: v.name, size: v.size})) ?? []
-		})));
+		return await Promise.all(msgs.map(async (m, i) => {
+			console.log("FILE: ", m.chatFiles.map(v => ({id: v.id.toString(), name: v.name, size: v.size})))
+			return ({
+				id: m.id.toString(),
+				chat_id: m.chat_id.toString(),
+				user_id: m.user_id.toString(),
+				username: m.chat_message_user_reference.username,
+				display_name: m.chat_message_user_reference.display_name,
+				msg: m.msg,
+				created_at: m.created_at,
+				picture: await this.object.keyToGetPresigned(m.chat_message_user_reference.picture),
+				files: m.chatFiles.map(v => ({id: v.id.toString(), name: v.name, size: v.size})) ?? []
+			})
+		}));
 	}
 
 	async createChat(userId: bigint, chatType: ChatEnum, targetId: bigint) {

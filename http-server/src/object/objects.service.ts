@@ -137,6 +137,15 @@ export class ObjectsService {
 		return url;
 	}
 
+	async keyToGetDownloadPresigned(key: string, filename: string) {
+		const url = await getSignedUrl(this.S3Client, new GetObjectCommand({
+			Bucket: process.env.BUCKET_NAME,
+			Key: key,
+			ResponseContentDisposition: `attachment; filename=${filename}`
+		}), {expiresIn: 3600});
+		return url;
+	}
+
 	deleteObjects(keys: string[]) {
 		fetch(`${process.env.WORKER_URL}/objects`, {
 			method: "DELETE",

@@ -42,6 +42,12 @@ import {ChatEnum} from "../generated/prisma/enums.js";
 export class ChatsController {
   constructor(private readonly chatsService: ChatsService, private readonly objectService: ObjectsService) {}
 
+  @Get("/:chatId/file/:fileId")
+  @UseGuards(IsMember)
+  async getFile(@Param("fileId", ParseBigintPipe) fileId: bigint) {
+    return { url: await this.chatsService.getFileUrl(fileId)};
+  }
+
   @Post("/:chatId/file")
   @UseGuards(IsMember)
   async postFiles(@Body() body: PostFileDto, @Param("chatId") chatId: bigint, @SessionUserId() userId: bigint) {

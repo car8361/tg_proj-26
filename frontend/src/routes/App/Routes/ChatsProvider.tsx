@@ -49,7 +49,7 @@ import {
 	useMutationAddMembers,
 	useMutationChatPicture,
 	useMutationDeleteMember,
-	useMutationDeleteMessage,
+	useMutationDeleteMessage, useMutationGetFile,
 	useMutationPatchChat,
 	useMutationPatchMessage,
 	useMutationPatchRoleMember,
@@ -700,13 +700,7 @@ function ChatMessage({message, user} : {message: Message, user: MeData | undefin
 						<p className="mb-auto truncate font-normal lg:text-xl ml-1">{new Date(message.created_at).toLocaleString("cs-CZ")}</p>
 					</div>
 					{message.files.map(v => (
-						<div className="w-full max-w-[500px] p-2 flex flex-row bg-gray-200/70 shadow-lg border border-gray-300 gap-2 rounded-lg">
-							<File className="size-auto"></File>
-							<div className="flex flex-col">
-								<p className={"truncate font-light text-blue-500 cursor-pointer"}>{v.name}</p>
-								<p className="text-sm truncate text-gray-500">{readableBytes(v.size)}</p>
-							</div>
-						</div>
+						<ChatFile chatId={message.chat_id} file={v}/>
 					))}
 					<p className="break-all">{message.msg}</p>
 					{isEditing && (
@@ -765,6 +759,42 @@ function ChatMessage({message, user} : {message: Message, user: MeData | undefin
 		/>)}
 	</>
 	) : (<>Loading</>)
+}
+
+export function ChatFile({file, chatId} : {file: FileMetadataInterface, chatId: string}) {
+	const [url, setUrl] = useState<string>();
+	const [disclaimerActive, setDisclaimerActive] = useState<boolean>(false)
+	const getUrl = useMutationGetFile();
+	const clicked = async () => {
+		console.log("CLICKED")
+		setDisclaimerActive(true);
+		setUrl(await getUrl.mutateAsync({chatId, fileId: file.id}));
+	}
+	return (
+		<>
+			<div className="w-full max-w-[500px] p-2 flex flex-row bg-gray-200/70 shadow-lg border border-gray-300 gap-2 rounded-lg">
+				<File className="size-auto"></File>
+				<div className="flex flex-col">
+					<button className={"truncate font-light text-blue-500 cursor-pointer select-none"} onClick={clicked}>
+						{file.name}
+					</button>
+					<p className="text-sm truncate text-gray-500">{readableBytes(file.size)}</p>
+				</div>
+			</div>
+			{disclaimerActive && (
+				<div className="fixed flex w-[100vw] h-[100vh] top-0 left-0 bg-black/70 z-9999">
+					<div className={`flex w-full max-w-[500px] flex-col m-auto bg-white border border-gray-300 flex-wrap p-1 text-center rounded-lg`}>
+						<h2 className="my-1">Disclaimer</h2>
+						<p className="text-gray-800">You are downloading a file from an external source, this file could be malicious. Are you want to download this file?</p>
+						<div className="flex flex-row gap-1 m-1">
+							<a href={url} onClick={() => setDisclaimerActive(false)} className="text-red-500 cursor-pointer">Download anyway</a>
+							<button className="cursor-pointer bg-gray text-white bg-digital-500 rounded-lg border border-gray-300 ml-auto" disabled={!url} onClick={() => setDisclaimerActive(false)}>Go back</button>
+						</div>
+					</div>
+				</div>
+			)}
+		</>
+	)
 }
 
 export function LoadingChat({loading, length, children} : {loading: boolean, length: number, children?: React.ReactNode}) {

@@ -6,6 +6,30 @@ import {AlertEnum, getTanstackAlerts} from "../../utils/Alert.ts";
 import type {LocalFileStorageInterface} from "../../storages/LocalFileStorage.ts";
 import {type FileMetadataInterface} from "../../../../http-server/src/shared/types.ts";
 
+export const useMutationGetFile = () => {
+	const Alert = getTanstackAlerts();
+	return useMutation({
+		mutationFn: async ({chatId, fileId}: {chatId: string, fileId: string}) => {
+			const res = await fetch(`/api/chats/${chatId}/file/${fileId}`, {
+				method: "GET",
+				credentials: "include",
+			});
+			if (!res.ok) {
+				const v = KnownErrorAlerts[res.status];
+				if (v) {
+					Alert(
+						v.header,
+						v.type,
+						v.description
+					)
+				}
+			}
+			const data = await res.json();
+			return data.url;
+		}
+	})
+}
+
 export const useMutationChat = () => {
 	const navigate = useNavigate();
 	const Alert = getTanstackAlerts();
