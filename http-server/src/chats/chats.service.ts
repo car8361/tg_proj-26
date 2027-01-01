@@ -9,7 +9,7 @@ import {PrismaService} from "../prisma/prisma.service.js";
 import {Prisma, PrivilageEnum, ChatEnum} from "../generated/prisma/client.js";
 import {SocketGateway} from "../socket/socket.gateway.js";
 import {PrismaClientKnownRequestError} from "@prisma/client/runtime/client";
-import {ChatMemberResZod, ChatMessageResZod} from "../shared/types.js";
+import {ChatMemberResZod, ChatMessageIdentifierResZod, ChatMessageResZod} from "../shared/types.js";
 import {ObjectsService} from "../object/objects.service.js";
 
 @Injectable()
@@ -63,10 +63,7 @@ export class ChatsService {
 			const m = await this.conn.chat_message.findFirstOrThrow({
 				where: { id: messageId },
 				select: {
-					id: true, user_id: true, chat_id: true, msg: true, created_at: true,
-					chat_message_user_reference: {
-						select: {id: true, username: true, display_name: true, picture: true}
-					},
+					id: true, chat_id: true
 				}
 			})
 			const rowsGetReceiverUsers = await this.conn.chat_user.findMany({
@@ -84,8 +81,7 @@ export class ChatsService {
 				})
 			})
 			let userIds = this.usersRowToEmitField(rowsGetReceiverUsers);
-			const {chat_message_user_reference: user, ...data} = m;
-			this.gateway.emitMessageToRoom(userIds, "chats:messages:delete", {...user, ...data});
+			this.gateway.emitMessageToRoom(userIds, "chats:messages:delete", ChatMessageIdentifierResZod.parse({id: messageId, chat_id: m.chat_id}));
 
 		} catch (err) {
 			if (err instanceof Prisma.PrismaClientKnownRequestError) {
@@ -134,7 +130,7 @@ export class ChatsService {
 			const rids = rowsUserIds.map(v => v.user_id.toString());
 			const {chat_message_user_reference: user, chatFiles: newFiles, ...data} = m;
 
-			this.gateway.emitMessageToRoom(rids, "chats:messages:update", ChatMessageResZod.parse({...user, ...data}));
+			this.gateway.emitMessageToRoom(rids, "chats:messages:update", ChatMessageResZod.parse({...user, ...data, files: newFiles}));
 		} catch (err) {
 			console.log("CAUGHT ERROR: ", err);
 			if (err instanceof Prisma.PrismaClientKnownRequestError) {
@@ -521,9 +517,9 @@ export class ChatsService {
 		return result!.privilage;
 	}
 
-	async initFile(userId: bigint, chatId: bigint, name: string) {
+	async initFile(userId: bigint, chatId: bigint, name: string, length: number) {
 		const f = await this.conn.chat_file.create({
-			data: {chat_id: chatId, user_id: userId, name: name },
+			data: {chat_id: chatId, user_id: userId, name: name, size: length },
 		})
 		return f.id;
 	}

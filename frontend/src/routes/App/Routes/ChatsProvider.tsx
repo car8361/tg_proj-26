@@ -69,6 +69,7 @@ import {AlertEnum, getTanstackAlerts} from "../../../utils/Alert.ts";
 import {appendLocalFile, clearLocalFiles, removeLocalFile, useLocalFileStorage} from "../../../storages/LocalFileStorage.ts";
 import Loading from "../../../components/Loading.tsx";
 import type {FileMetadataInterface} from "../../../../../http-server/src/shared/types.ts";
+import {readableBytes} from "../../../utils/bytes.js";
 
 export function Members({selectedChat, chatId, className} : {selectedChat: ChatBody, chatId: string | null, className?: string}) {
 	const {data: meData} = useQueryMe();
@@ -684,7 +685,7 @@ function ChatMessage({message, user} : {message: Message, user: MeData | undefin
 		})
 	});
 
-	const UpdateMessage = () => updateMessage.mutate({messageId: message.id, chatId: message.chat_id, message: editingContent});
+	const UpdateMessage = () => updateMessage.mutate({messageId: message.id, chatId: message.chat_id, message: editingContent, files: message.files.map(v => v.id)});
 
 	const [hovering, setHovering] = useState(false);
 
@@ -694,21 +695,19 @@ function ChatMessage({message, user} : {message: Message, user: MeData | undefin
 			<div className="flex flex-row gap-2 w-[90%] mx-auto max-w-full overflow-hidden my-4">
 				<img src={message.picture} className="rounded-full aspect-square h-10" />
 				<div className="flex flex-col gap-2 lg:text-2xl">
-					<div className="flex flex-col">
-						{message.files.map(v => (
-							<div className="w-full max-w-[500px] p-2 flex flex-row bg-gray-200 shadow-lg border border-gray-500">
-								<File className="size-auto"></File>
-								<div className="flex flex-col">
-									<p>{v.name}</p>
-									<p className="text-sm">{v.size} bytes</p>
-								</div>
-							</div>
-						))}
-						<div className={"flex flex-row flex-wrap"}>
-							<p className="mb-auto truncate">{message.display_name}</p>
-							<p className="mb-auto truncate font-normal lg:text-xl ml-1">{new Date(message.created_at).toLocaleString("cs-CZ")}</p>
-						</div>
+					<div className="flex flex-row flex-wrap">
+						<p className="mb-auto truncate">{message.display_name}</p>
+						<p className="mb-auto truncate font-normal lg:text-xl ml-1">{new Date(message.created_at).toLocaleString("cs-CZ")}</p>
 					</div>
+					{message.files.map(v => (
+						<div className="w-full max-w-[500px] p-2 flex flex-row bg-gray-200/70 shadow-lg border border-gray-300 gap-2 rounded-lg">
+							<File className="size-auto"></File>
+							<div className="flex flex-col">
+								<p className={"truncate font-light text-blue-500 cursor-pointer"}>{v.name}</p>
+								<p className="text-sm truncate text-gray-500">{readableBytes(v.size)}</p>
+							</div>
+						</div>
+					))}
 					<p className="break-all">{message.msg}</p>
 					{isEditing && (
 						<div className="flex flex-col" onBlur={(e) => {

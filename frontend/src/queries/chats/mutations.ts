@@ -4,6 +4,7 @@ import {queryClient} from "../../queryClient.ts";
 import {useNavigate} from "react-router";
 import {AlertEnum, getTanstackAlerts} from "../../utils/Alert.ts";
 import type {LocalFileStorageInterface} from "../../storages/LocalFileStorage.ts";
+import {type FileMetadataInterface} from "../../../../http-server/src/shared/types.ts";
 
 export const useMutationChat = () => {
 	const navigate = useNavigate();
@@ -215,12 +216,12 @@ export const useMutationDeleteMessage = () => {
 export const useMutationPatchMessage = () => {
 	const Alert = getTanstackAlerts();
 	return useMutation({
-		mutationFn: async ({messageId, chatId, message}: { messageId: string, chatId: string, message: string }) => {
+		mutationFn: async ({messageId, chatId, message, files}: { messageId: string, chatId: string, message: string, files: string[] }) => {
 			const res = await fetch(`/api/chats/messages/${messageId}`, {
 				method: "PATCH",
 				credentials: "include",
 				headers: {"Content-Type": "application/json"},
-				body: JSON.stringify({message: message})
+				body: JSON.stringify({message: message, files: files})
 			})
 			if (!res.ok) {
 				const v = KnownErrorAlerts[res.status];

@@ -31,7 +31,6 @@ export class ObjectsService {
 		})
 	}
 	async getPresignedUpload(prefix: string, length: number) {
-		if (length > Number(process.env.CLOUDFLARE_UPLOAD_MAX_MB) * 1024 * 1024) throw new ConflictException("Upload too large");
 		const url = await getSignedUrl(this.S3Client, new PutObjectCommand({
 			Bucket: process.env.BUCKET_NAME,
 			Key: `uploads/${prefix}`,

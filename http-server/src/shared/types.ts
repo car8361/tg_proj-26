@@ -65,3 +65,7 @@ export const ChatMessageResZod = z.object({
 });
 
 export type ChatMessageRes = z.infer<typeof ChatMessageResZod>;
+export const ChatMessageIdentifierResZod = z.object({
+	id: Id,
+	chat_id: Id,
+});

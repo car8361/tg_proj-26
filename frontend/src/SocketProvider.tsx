@@ -2,7 +2,7 @@ import {io, Socket} from "socket.io-client";
 import {useQueryAuth} from "./queries/auth/queries.ts";
 import {type ReactNode, useEffect} from "react";
 import {queryClient} from "./queryClient.ts";
-import type {ChatBody, ChatMember, ChatMessage} from "./queries/chats/types.ts";
+import type {ChatBody, ChatMember, ChatMessage, ChatMessageIdentifierRes} from "./queries/chats/types.ts";
 import {appendMessage, changeMessage, deleteMessage, MessageStorageInterfaceZod} from "./storages/MessageStorage.ts";
 import {appendMember, appendMembers, removeMember, updateMember, updateMembers} from "./storages/MemberStorage.ts";
 import {appendChat, removeChat, updateChat} from "./storages/ChatsStorage.ts";
@@ -10,7 +10,7 @@ import {updateUser} from "./storages/UserStorage.ts";
 import type {UserData} from "./queries/auth/types.ts";
 
 import {
-	type ChatMemberRes, type RelationRes,
+	type ChatMemberRes, ChatMessageIdentifierResZod, type ChatMessageRes, type RelationRes,
 	type RelationUserRes,
 } from "../../http-server/src/shared/types.js";
 import {appendRelation, deleteRelation, updateRelation} from "./storages/RelationStorage.ts";
@@ -26,9 +26,9 @@ const socket = import.meta.env.VITE_DEV === "true" ?
 });
 
 const wsEndpoints = [
-	{"url": "chats:messages:sent", "func": (data: ChatMessage) => {appendMessage(MessageStorageInterfaceZod.parse(data))}}, //WORKING - Though the payload is bigger than neccesary
-	{"url": "chats:messages:delete", "func": (data: ChatMessage) => {deleteMessage(MessageStorageInterfaceZod.parse(data))} }, ///WORKING
-	{"url": "chats:messages:update", "func": (data: ChatMessage) => {changeMessage(MessageStorageInterfaceZod.parse(data))} }, ///WORKING
+	{"url": "chats:messages:sent", "func": (data: ChatMessageRes) => {appendMessage(MessageStorageInterfaceZod.parse(data))}}, //WORKING - Though the payload is bigger than neccesary
+	{"url": "chats:messages:delete", "func": (data: ChatMessageIdentifierRes) => {deleteMessage(ChatMessageIdentifierResZod.parse(data))} }, ///WORKING
+	{"url": "chats:messages:update", "func": (data: ChatMessageRes) => {changeMessage(MessageStorageInterfaceZod.parse(data))} }, ///WORKING
 	{"url": "chats:add", "func": (data: ChatBody) => {appendChat(data)} }, //WORKING
 	{"url": "chats:update", "func": (data: ChatBody) => {updateChat(data)} }, //WORKING
 	{"url": "chats:delete", "func": (data: ChatBody) => {removeChat(data)} }, //WORKING

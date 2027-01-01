@@ -1,4 +1,17 @@
-import {Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Req, Res, UseGuards} from '@nestjs/common';
+import {
+  Body,
+  ConflictException,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Param,
+  Patch,
+  Post,
+  Req,
+  Res,
+  UseGuards
+} from '@nestjs/common';
 import { ChatsService } from './chats.service.js';
 import {
   MessageDto,
@@ -32,8 +45,10 @@ export class ChatsController {
   @Post("/:chatId/file")
   @UseGuards(IsMember)
   async postFiles(@Body() body: PostFileDto, @Param("chatId") chatId: bigint, @SessionUserId() userId: bigint) {
-    const id = await this.chatsService.initFile(userId, chatId, body.name);
-    const url = await this.objectService.getPresignedUpload(`cfl:${id}`, body.length);
+    const {name, length} = body
+    if (length > Number(process.env.CLOUDFLARE_UPLOAD_MAX_MB) * 1024 * 1024) throw new ConflictException("Upload too large");
+    const id = await this.chatsService.initFile(userId, chatId, name, length);
+    const url = await this.objectService.getPresignedUpload(`cfl:${id}`, length);
     return {url, id: String(id)};
   }
 

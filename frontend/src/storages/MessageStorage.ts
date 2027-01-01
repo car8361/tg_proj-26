@@ -1,5 +1,5 @@
 import {useEffect, useMemo, useSyncExternalStore} from "react";
-import type {ChatMessage} from "../queries/chats/types.ts";
+import type {ChatMessage, ChatMessageIdentifierRes} from "../queries/chats/types.ts";
 import {useQueryChatMessages} from "../queries/chats/queries.ts";
 import {appendUsersUnique, findAndMergeUser, useUsersStorage} from "./UserStorage.ts";
 import {UserDataZod} from "../queries/auth/types.ts";
@@ -49,10 +49,11 @@ export const changeMessage = (message: MessageStorageInterface) => {
 	notify();
 }
 
-export const deleteMessage = (message: MessageStorageInterface) => {
-	const i = chatMessages[message.chat_id].findIndex(v => v.id === message.id);
-	chatMessages[message.chat_id].splice(i, 1);
-	chatMessages[message.chat_id] =[...chatMessages[message.chat_id]];
+export const deleteMessage = (identifier: ChatMessageIdentifierRes) => {
+	const i = chatMessages[identifier.chat_id].findIndex(v => v.id === identifier.id);
+	if (i === -1) return;
+ 	chatMessages[identifier.chat_id].splice(i, 1);
+	chatMessages[identifier.chat_id] = [...chatMessages[identifier.chat_id]];
 	notify();
 }
 
