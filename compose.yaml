@@ -40,11 +40,3 @@ services:
     restart: unless-stopped
     ports:
       - "504:443"
-    networks:
-      - default
-      - proxy-public
-networks:
-  proxy-public:
-    external: true
-#volumes:
-#  pg-data:
