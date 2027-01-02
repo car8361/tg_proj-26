@@ -3,12 +3,14 @@ FROM node:24-alpine AS build
 WORKDIR /app
 
 COPY http-server/src/shared ./http-server/src/shared
-COPY http-server/src/generated/prisma /app/http-server/src/generated/prisma
+COPY http-server/prisma /app/http-server/prisma
+COPY http-server/prisma7.config.ts /app/http-server/prisma7.config.ts
 
 WORKDIR /app/http-server
 
 RUN npm init -y
-RUN npm i -D typescript @types/node
+RUN npm i -D dotenv prisma@7 typescript @types/node
+RUN DATABASE_URL="postgresql://u:p@db:5432/d" npx --yes prisma@7 generate
 RUN npm i zod
 
 WORKDIR /app/frontend

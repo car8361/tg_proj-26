@@ -3,8 +3,8 @@ WORKDIR /app
 COPY package*.json .
 RUN npm ci
 COPY ./prisma ./prisma
-COPY prisma7.config.ts .
 RUN npx prisma generate
+COPY prisma7.config.ts .
 COPY . .
 RUN npm run build
 RUN npm prune --omit=dev
